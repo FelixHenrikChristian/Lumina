@@ -2,6 +2,7 @@ import type { AppState, DisplaySettings, Location, TagGroup } from "./models";
 import {
   DEFAULT_DISPLAY_SETTINGS,
   normalizeCustomWallpaper,
+  normalizeExternalDropDefault,
   normalizeGlassConfig,
 } from "./models";
 import { normalizeLanguage } from "./localization";
@@ -49,6 +50,7 @@ export function loadDisplaySettings(): DisplaySettings {
     // Clamp persisted glass configs (partial or hand-edited) to valid ranges.
     glass: normalizeGlassConfig(settings.glass),
     customWallpaper: normalizeCustomWallpaper(settings.customWallpaper),
+    externalDropDefault: normalizeExternalDropDefault(settings.externalDropDefault),
   };
 }
 

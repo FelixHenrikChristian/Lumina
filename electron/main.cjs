@@ -569,6 +569,23 @@ function externalSourcePaths(rawPaths) {
   });
 }
 
+// Explorer moves within a volume and copies across volumes. On Windows
+// `stat().dev` is the volume serial number, which also handles mount points
+// and junctions that a drive-letter comparison would get wrong. Returns null
+// when any path can't be stat'ed so the renderer falls back to copying.
+async function sharesVolume(sources, destination) {
+  try {
+    const devOf = async (target) => (await fs.stat(target)).dev;
+    const destinationDev = await devOf(destination);
+    for (const source of sources) {
+      if ((await devOf(source)) !== destinationDev) return false;
+    }
+    return true;
+  } catch {
+    return null;
+  }
+}
+
 async function replayNativePaste(event, entry) {
   const session = createOperationSession(event, {
     kind: entry.kind,
@@ -963,11 +980,14 @@ function registerIpc() {
   });
 
   // Phase 1 of an Explorer drag-drop: same conflict inspection as a paste,
-  // but against the dropped paths instead of the clipboard.
+  // but against the dropped paths instead of the clipboard. Also reports
+  // whether every source shares the destination's volume so the renderer
+  // can apply Explorer's move-within-a-volume rule when the user asks for it.
   ipcMain.handle("lumina:inspectExternalImport", async (_event, sourcePaths, destinationPath) => {
     const destination = assertAllowed(destinationPath);
-    const items = await inspectImportSources(externalSourcePaths(sourcePaths), destination);
-    return { hasFiles: items.length > 0, items };
+    const sources = externalSourcePaths(sourcePaths);
+    const items = await inspectImportSources(sources, destination);
+    return { hasFiles: items.length > 0, items, sameVolume: await sharesVolume(sources, destination) };
   });
 
   ipcMain.handle("lumina:importExternalPaths", async (event, sourcePaths, destinationPath, move, resolutions) => {

@@ -21,6 +21,12 @@ export interface SystemClipboardPasteResult {
   /** Entry names the paste produced in the destination (incl. auto-renames). */
   readonly names?: string[];
 }
+/** Pre-flight for OS paths dropped in from another app. */
+export interface SystemImportInspection {
+  readonly conflicts: FileTransferConflict[];
+  /** True when every source is on the destination's volume; null if unknown. */
+  readonly sameVolume: boolean | null;
+}
 /** Outcome of importing OS paths dropped in from another app. */
 export interface SystemImportResult {
   readonly imported: boolean;
@@ -74,7 +80,7 @@ export interface FileBrowserService {
   inspectExternalImport?(
     sourcePaths: string[],
     destinationPath: string,
-  ): Promise<FileTransferConflict[]>;
+  ): Promise<SystemImportInspection>;
   /** Native desktop only: copy or move OS paths dropped from another app into a directory. */
   importExternalPaths?(
     sourcePaths: string[],

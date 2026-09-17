@@ -9,6 +9,7 @@ import {
   type FileClipboardState,
   type FileTransferConflict,
   type SystemClipboardPasteResult,
+  type SystemImportInspection,
   type SystemImportResult,
   type SystemPasteInspection,
   type TransferConflictResolutions,
@@ -200,12 +201,15 @@ export class ElectronFileBrowser implements FileBrowserService {
   async inspectExternalImport(
     sourcePaths: string[],
     destinationPath: string,
-  ): Promise<FileTransferConflict[]> {
+  ): Promise<SystemImportInspection> {
     const inspection = await nativeApi().inspectExternalImport(
       sourcePaths,
       this.toNative(destinationPath),
     );
-    return this.conflictsFromInspection(inspection.items);
+    return {
+      conflicts: this.conflictsFromInspection(inspection.items),
+      sameVolume: inspection.sameVolume ?? null,
+    };
   }
 
   async importExternalPaths(

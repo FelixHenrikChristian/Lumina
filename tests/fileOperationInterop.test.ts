@@ -151,6 +151,34 @@ test("Explorer drag-drop imports ride the shared conflict-first pipeline", () =>
   assert.match(app, /dropEffect = "none"/);
 });
 
+test("Explorer drops honor the drag-in preference and Explorer's modifier keys", async () => {
+  const { externalDropMoves, normalizeExternalDropDefault } = await import("../src/core/models.ts");
+  const none = { ctrlKey: false, shiftKey: false };
+  const ctrl = { ctrlKey: true, shiftKey: false };
+  const shift = { ctrlKey: false, shiftKey: true };
+  // Fixed modes ignore the volume; modifiers always win.
+  assert.equal(externalDropMoves("copy", none, true), false);
+  assert.equal(externalDropMoves("move", none, false), true);
+  assert.equal(externalDropMoves("copy", shift, false), true);
+  assert.equal(externalDropMoves("move", ctrl, true), false);
+  // "system" is Explorer's rule and copies when the volume is unknown.
+  assert.equal(externalDropMoves("system", none, true), true);
+  assert.equal(externalDropMoves("system", none, false), false);
+  assert.equal(externalDropMoves("system", none, null), false);
+  assert.equal(externalDropMoves("system", ctrl, true), false);
+  // Ctrl+Shift would be a shortcut in Explorer; Lumina falls back to the preference.
+  assert.equal(externalDropMoves("copy", { ctrlKey: true, shiftKey: true }, true), false);
+  // Persisted junk falls back to the safe default.
+  assert.equal(normalizeExternalDropDefault("explode"), "copy");
+  assert.equal(normalizeExternalDropDefault("system"), "system");
+
+  const main = read("electron/main.cjs");
+  const settings = read("src/components/SettingsDialog.tsx");
+  assert.match(main, /sameVolume: await sharesVolume\(sources, destination\)/);
+  assert.match(main, /\.dev;/, "volume identity comes from stat().dev");
+  assert.match(settings, /externalDropDefault/);
+});
+
 test("pastes and imports reveal the resulting entries Explorer-style", () => {
   const main = read("electron/main.cjs");
   const store = read("src/state/store.ts");

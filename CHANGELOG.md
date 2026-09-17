@@ -6,6 +6,12 @@ All notable changes to Lumina are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- "Dragging files in from File Explorer" setting under Behavior: always copy
+  (default, unchanged), always move, or follow Windows (move within the same
+  drive, copy across drives). Ctrl and Shift still force copy and move.
+
 ## [1.2.1] - 2026-07-22
 
 ### Added

@@ -11,6 +11,7 @@ import {
 import { tagStyleFor, useLumina, useT, type FileTransferConflict } from "../state/store";
 import type { TransferConflictAction, TransferConflictResolutions } from "../fs/types";
 import type { FileItem, FileSortField, LocationPathSegment } from "../core/models";
+import { externalDropMoves } from "../core/models";
 import {
   CARD_WIDTH_ZOOM_LEVELS,
   cardHeightForWidth,
@@ -549,9 +550,14 @@ export function FileExplorer() {
     const destination = externalDropTargetOf(event);
     if (destination === null) return;
     event.preventDefault();
-    // Explorer-style modifier override; copy is the safe default so the
-    // cursor badge always matches what a drop will actually do.
-    event.dataTransfer.dropEffect = event.shiftKey ? "move" : "copy";
+    // Explorer-style modifier override. Chromium hides the dragged paths until
+    // the drop, so "system" can't know the volume yet: the badge shows "move"
+    // (Explorer's same-volume default) and the drop falls back to copy when the
+    // sources turn out to live on another volume.
+    const preference = useLumina.getState().settings.externalDropDefault;
+    event.dataTransfer.dropEffect = externalDropMoves(preference, event, preference === "system")
+      ? "move"
+      : "copy";
     setExternalDropPath(destination);
   };
 
@@ -566,7 +572,7 @@ export function FileExplorer() {
     const destination = externalDropTargetOf(event);
     if (destination === null) return;
     event.preventDefault();
-    const move = event.shiftKey;
+    const modifiers = { ctrlKey: event.ctrlKey, shiftKey: event.shiftKey };
     const sourcePaths = [...event.dataTransfer.files]
       .map((file) => {
         try {
@@ -578,15 +584,17 @@ export function FileExplorer() {
       .filter((sourcePath) => sourcePath !== "");
     if (sourcePaths.length === 0) return;
     void (async () => {
-      const conflicts = await useLumina.getState().inspectExternalImport(sourcePaths, destination);
-      if (conflicts === null) return;
-      if (conflicts.length > 0) {
+      const state = useLumina.getState();
+      const inspection = await state.inspectExternalImport(sourcePaths, destination);
+      if (inspection === null) return;
+      const move = externalDropMoves(state.settings.externalDropDefault, modifiers, inspection.sameVolume);
+      if (inspection.conflicts.length > 0) {
         setPendingTransfer({
           kind: "externalImport",
           paths: sourcePaths,
           destinationPath: destination,
           move,
-          conflicts,
+          conflicts: inspection.conflicts,
           index: 0,
           resolutions: {},
         });

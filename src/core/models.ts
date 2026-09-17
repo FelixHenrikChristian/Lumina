@@ -124,10 +124,41 @@ export function normalizeCustomWallpaper(value: unknown): CustomWallpaper | null
   return { url, name };
 }
 
+/**
+ * What an unmodified drag from File Explorer does when dropped into Lumina.
+ * "copy" and "move" are fixed; "system" follows Explorer's own rule (move
+ * within one volume, copy across volumes). Ctrl/Shift always override.
+ */
+export type ExternalDropDefault = "copy" | "move" | "system";
+
+export const EXTERNAL_DROP_DEFAULTS: readonly ExternalDropDefault[] = ["copy", "move", "system"];
+
+export function normalizeExternalDropDefault(value: unknown): ExternalDropDefault {
+  return EXTERNAL_DROP_DEFAULTS.includes(value as ExternalDropDefault)
+    ? (value as ExternalDropDefault)
+    : "copy";
+}
+
+/**
+ * Decides whether an Explorer drop moves. `sameVolume` is null while the
+ * source is unknown (dragover, or when the main process could not tell).
+ */
+export function externalDropMoves(
+  preference: ExternalDropDefault,
+  modifiers: { ctrlKey: boolean; shiftKey: boolean },
+  sameVolume: boolean | null,
+): boolean {
+  if (modifiers.shiftKey && !modifiers.ctrlKey) return true;
+  if (modifiers.ctrlKey && !modifiers.shiftKey) return false;
+  if (preference === "system") return sameVolume === true;
+  return preference === "move";
+}
+
 export interface DisplaySettings {
   readonly language: string; // 'system' | 'en-US' | 'zh-Hans'
   readonly hideFileExtension: boolean;
   readonly showParentFolderInRecursiveSearch: boolean;
+  readonly externalDropDefault: ExternalDropDefault;
   readonly gridSize: number; // zoom level index 0..5
   readonly sidebarView: SidebarView;
   readonly sidebarCollapsed: boolean;
@@ -139,6 +170,7 @@ export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   language: "system",
   hideFileExtension: false,
   showParentFolderInRecursiveSearch: true,
+  externalDropDefault: "copy",
   gridSize: 2,
   sidebarView: "locations",
   sidebarCollapsed: false,

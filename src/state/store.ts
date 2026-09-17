@@ -19,6 +19,7 @@ import type {
   FileClipboardState,
   FileTransferConflict,
   SystemClipboardPasteResult,
+  SystemImportInspection,
   SystemPasteInspection,
   TransferConflictResolutions,
 } from "../fs/types";
@@ -183,8 +184,8 @@ interface LuminaState {
   inspectSystemClipboardPaste(): Promise<SystemPasteInspection | null>;
   pasteSystemClipboard(resolutions?: TransferConflictResolutions): Promise<SystemClipboardPasteResult>;
   readSystemClipboard(): Promise<FileClipboardState>;
-  /** Conflicts for OS paths dropped in from another app; null when the adapter can't import. */
-  inspectExternalImport(sourcePaths: string[], destinationPath: string): Promise<FileTransferConflict[] | null>;
+  /** Conflicts and volume info for OS paths dropped in from another app; null when the adapter can't import. */
+  inspectExternalImport(sourcePaths: string[], destinationPath: string): Promise<SystemImportInspection | null>;
   importExternalPaths(
     sourcePaths: string[],
     destinationPath: string,

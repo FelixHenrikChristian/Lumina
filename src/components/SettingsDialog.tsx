@@ -6,8 +6,8 @@ import {
   LANGUAGE_ENGLISH,
   LANGUAGE_SYSTEM,
 } from "../core/localization";
-import type { GlassConfig, GlassMode } from "../core/models";
-import { DEFAULT_GLASS_CONFIG } from "../core/models";
+import type { ExternalDropDefault, GlassConfig, GlassMode } from "../core/models";
+import { DEFAULT_GLASS_CONFIG, EXTERNAL_DROP_DEFAULTS } from "../core/models";
 import { isElectron, nativeApi, type AppUpdateState } from "../fs/electronApi";
 import { GlassDialog } from "./overlays";
 import { FolderIcon, InfoIcon, RefreshIcon, SettingsIcon, TagIcon } from "./icons";
@@ -294,9 +294,32 @@ function BehaviorPane() {
           }
         />
       </label>
+      <label className="settings-row">
+        <span>{t("ExternalDropDefault")}</span>
+        <select
+          className="lg-input"
+          value={settings.externalDropDefault}
+          onChange={(e) =>
+            updateSettings({ externalDropDefault: e.currentTarget.value as ExternalDropDefault })
+          }
+        >
+          {EXTERNAL_DROP_DEFAULTS.map((value) => (
+            <option key={value} value={value}>
+              {t(EXTERNAL_DROP_LABELS[value])}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="settings-note">{t("ExternalDropModifiersNote")}</p>
     </section>
   );
 }
+
+const EXTERNAL_DROP_LABELS: Record<ExternalDropDefault, string> = {
+  copy: "ExternalDropCopy",
+  move: "ExternalDropMove",
+  system: "ExternalDropSystem",
+};
 
 const GLASS_MODES: { value: GlassMode; labelKey: string }[] = [
   { value: "standard", labelKey: "GlassModeStandard" },

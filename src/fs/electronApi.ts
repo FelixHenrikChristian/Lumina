@@ -61,6 +61,8 @@ export interface NativePasteItem extends NativePasteEntryInfo {
 export interface NativeImportInspection {
   readonly hasFiles: boolean;
   readonly items: NativePasteItem[];
+  /** True when every source is on the destination's volume; null if unknown. Explorer drops only. */
+  readonly sameVolume?: boolean | null;
 }
 
 export interface NativePasteInspection extends NativeImportInspection {
