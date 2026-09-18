@@ -1173,7 +1173,7 @@ function FileCard({
   );
   const { openMenu } = useOverlay();
 
-  const [thumbRef, thumbUrl] = useLazyThumbnail(file);
+  const [thumbRef, thumbUrl, onThumbError] = useLazyThumbnail(file);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const chipsRef = useRef<HTMLDivElement | null>(null);
 
@@ -1301,7 +1301,7 @@ function FileCard({
     >
       <div className="file-preview" ref={thumbRef}>
         {thumbUrl ? (
-          <img src={thumbUrl} alt="" draggable={false} loading="lazy" />
+          <img src={thumbUrl} alt="" draggable={false} loading="lazy" decoding="async" onError={onThumbError} />
         ) : (
           <GlyphIcon kind={glyphKindFor(file)} size={40} className="file-glyph" />
         )}

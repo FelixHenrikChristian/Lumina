@@ -45,7 +45,10 @@ contextBridge.exposeInMainWorld("luminaNative", {
   redoNativePaste: () => ipcRenderer.invoke("lumina:redoNativePaste"),
   restoreDeleted: (paths) => ipcRenderer.invoke("lumina:restoreDeleted", paths),
   readFile: (filePath) => ipcRenderer.invoke("lumina:readFile", filePath),
-  thumbnail: (filePath) => ipcRenderer.invoke("lumina:thumbnail", filePath),
+  // Pure string building: the URL is resolved by the lumina-thumb protocol
+  // handler in main.cjs (see thumbnailService.cjs for the inverse parser).
+  thumbnailUrl: (nativePath, version) =>
+    `lumina-thumb://file/${encodeURIComponent(nativePath)}?v=${encodeURIComponent(version)}`,
   openPath: (targetPath) => ipcRenderer.invoke("lumina:openPath", targetPath),
   reveal: (targetPath) => ipcRenderer.invoke("lumina:reveal", targetPath),
   getUpdateState: () => ipcRenderer.invoke("lumina:getUpdateState"),

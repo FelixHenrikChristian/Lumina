@@ -253,8 +253,10 @@ export class ElectronFileBrowser implements FileBrowserService {
     }
   }
 
-  async getThumbnail(path: string): Promise<string | null> {
-    return nativeApi().thumbnail(this.toNative(path));
+  thumbnailUrl(path: string, item: FileItem): string | null {
+    if (item.previewKind === "none") return null;
+    // mtime + size invalidate the cached thumbnail when the file changes.
+    return nativeApi().thumbnailUrl(this.toNative(path), `${item.modified ?? 0}-${item.size}`);
   }
 
   /** Opens a file with its Windows default app (explorer double-click). */

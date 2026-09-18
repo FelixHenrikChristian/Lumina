@@ -10,7 +10,9 @@ settings, and custom wallpapers are processed locally on your device.
 Lumina can access folders you select so it can list files, generate thumbnails,
 rename items, create folders, move or copy files, and send items to the Recycle
 Bin. Tags are stored directly in filenames. Application preferences and selected
-locations are stored in Lumina's local Electron user-data directory.
+locations are stored in Lumina's local Electron user-data directory, along with
+a cache of reduced-size thumbnails for files you have browsed (pruned
+automatically and safe to delete).
 
 Lumina does not include telemetry, analytics, advertising, user accounts, cloud
 storage, or crash reporting. It does not upload your file contents, tags, paths,

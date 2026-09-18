@@ -96,8 +96,12 @@ export interface FileBrowserService {
   pathExists?(path: string): Promise<boolean>;
   /** Blob for previews/open; null when unavailable. */
   getFileBlob(path: string): Promise<Blob | null>;
-  /** Native desktop preview supplied by the operating system; null when unavailable. */
-  getThumbnail?(path: string): Promise<string | null>;
+  /**
+   * URL of a bounded preview image the platform serves directly to <img>,
+   * or null when the adapter has none (callers fall back to getFileBlob for
+   * images). `item` supplies the cache-busting version. Desktop adapter only.
+   */
+  thumbnailUrl?(path: string, item: FileItem): string | null;
   /** Opens a file with the platform default app. Desktop adapter only. */
   openExternally?(path: string): Promise<boolean>;
   /** Shows the item in the platform file manager. Desktop adapter only. */

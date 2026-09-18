@@ -2,7 +2,7 @@
 // (contextIsolation, no nodeIntegration); every filesystem capability is
 // an explicit IPC handler here, and paths are validated against roots the
 // user picked (or re-registered from saved locations) before any fs call.
-const { app, BrowserWindow, dialog, ipcMain, nativeImage, net, protocol, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } = require("electron");
 const crypto = require("node:crypto");
 const nodeFs = require("node:fs");
 const fs = require("node:fs/promises");
@@ -10,9 +10,14 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { execFile, spawn } = require("node:child_process");
 const { promisify } = require("node:util");
-const { thumbnailDataUrlForPath } = require("./thumbnail.cjs");
 const { createUpdateController } = require("./updater.cjs");
 const { findRecursiveImportSource, normalizeResolutions, planTransferBatches } = require("./fileOperationPlanning.cjs");
+const {
+  THUMBNAIL_PROTOCOL,
+  createThumbnailService,
+  pruneCacheDirectory,
+  thumbnailRequestFromUrl,
+} = require("./thumbnailService.cjs");
 
 const execFileAsync = promisify(execFile);
 
@@ -28,11 +33,18 @@ let clipboardWorker = null;
 let clipboardWorkerOutput = "";
 const clipboardWorkerPending = [];
 let updateController = null;
+let thumbnailService = null;
+// Disk cache of Shell thumbnails; pruned to this size shortly after launch.
+const THUMBNAIL_CACHE_MAX_BYTES = 512 * 1024 * 1024;
 
 protocol.registerSchemesAsPrivileged([
   {
     scheme: wallpaperProtocol,
     privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+  },
+  {
+    scheme: THUMBNAIL_PROTOCOL,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
   },
 ]);
 
@@ -692,6 +704,70 @@ function registerWallpaperProtocol() {
   });
 }
 
+function thumbnailCacheDir() {
+  return path.join(app.getPath("userData"), "thumbnails");
+}
+
+function startThumbnailService() {
+  thumbnailService = createThumbnailService({
+    cacheDirectory: thumbnailCacheDir(),
+    workerCount: 2,
+    log: (message) => console.warn(`[thumbnails] ${message}`),
+    spawnWorker: () =>
+      spawn(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-NonInteractive",
+          "-Sta",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          windowsShellHelperPath("thumbnail-worker.ps1"),
+        ],
+        { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] },
+      ),
+  });
+  thumbnailService.start();
+  // Housekeeping off the startup path: the cache only grows while browsing.
+  setTimeout(() => {
+    void pruneCacheDirectory(thumbnailCacheDir(), THUMBNAIL_CACHE_MAX_BYTES);
+  }, 15_000).unref();
+}
+
+function stopThumbnailService() {
+  thumbnailService?.stop();
+  thumbnailService = null;
+}
+
+// <img src="lumina-thumb://file/<path>?v=<mtime-size>"> in the renderer.
+// Chromium fetches and decodes these off its main thread like any other
+// image, so no IPC, Blob, or object URL is involved per card. Responses
+// are immutable: the version query changes whenever the file does.
+function registerThumbnailProtocol() {
+  protocol.handle(THUMBNAIL_PROTOCOL, async (request) => {
+    let nativePath;
+    let version;
+    try {
+      ({ nativePath, version } = thumbnailRequestFromUrl(request.url));
+      nativePath = assertAllowed(nativePath);
+    } catch {
+      return new Response(null, { status: 400 });
+    }
+    if (!thumbnailService) return new Response(null, { status: 503 });
+    try {
+      const cached = await thumbnailService.thumbnailPathFor(nativePath, version, request.signal);
+      return new Response(nodeFs.createReadStream(cached), {
+        headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=31536000, immutable" },
+      });
+    } catch {
+      // No Shell thumbnail (unsupported format, missing file, aborted):
+      // the card falls back to its glyph on the image error event.
+      return new Response(null, { status: 404 });
+    }
+  });
+}
+
 async function copyWallpaper(sourcePath) {
   const ext = path.extname(sourcePath).toLowerCase();
   if (!wallpaperExtensions.has(ext)) {
@@ -1061,10 +1137,6 @@ function registerIpc() {
     return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
   });
 
-  ipcMain.handle("lumina:thumbnail", async (_event, filePath) =>
-    thumbnailDataUrlForPath(assertAllowed(filePath), nativeImage),
-  );
-
   ipcMain.handle("lumina:openPath", async (_event, targetPath) => {
     const target = assertAllowed(targetPath);
     const error = await shell.openPath(target);
@@ -1153,8 +1225,10 @@ app.whenReady().then(() => {
   updateController = createUpdateController();
   updateController.registerIpc();
   registerWallpaperProtocol();
+  registerThumbnailProtocol();
   registerIpc();
   startClipboardWorker();
+  startThumbnailService();
   createWindow();
   updateController.start();
   app.on("activate", () => {
@@ -1166,6 +1240,7 @@ app.on("before-quit", () => {
   updateController?.stop();
   stopFileOperations();
   stopClipboardWorker();
+  stopThumbnailService();
 });
 
 app.on("window-all-closed", () => {

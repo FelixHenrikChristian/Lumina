@@ -200,7 +200,8 @@ interface LuminaState {
   openFile(file: FileItem): Promise<void>;
   revealFile(file: FileItem): Promise<void>;
   getBlob(path: string): Promise<Blob | null>;
-  getThumbnail(path: string): Promise<string | null>;
+  /** Preview URL served by the platform, or null when the adapter has no thumbnail pipeline. */
+  getThumbnailUrl(item: FileItem): Promise<string | null>;
 }
 
 function buildTagStyles(groups: readonly TagGroup[]): Map<string, TagStyle> {
@@ -1011,10 +1012,14 @@ export const useLumina = create<LuminaState>((set, get) => {
       if (!browser) return null;
       return browser.getFileBlob(path).catch(() => null);
     },
-    async getThumbnail(path) {
+    async getThumbnailUrl(item) {
       const browser = await currentBrowser().catch(() => null);
-      if (!browser?.getThumbnail) return null;
-      return browser.getThumbnail(path).catch(() => null);
+      if (!browser?.thumbnailUrl) return null;
+      try {
+        return browser.thumbnailUrl(item.path, item);
+      } catch {
+        return null;
+      }
     },
   };
 });

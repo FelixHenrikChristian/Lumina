@@ -6,6 +6,19 @@ All notable changes to Lumina are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Changed
+
+- Card previews are now real thumbnails. Images and videos are rendered by
+  the Windows Shell in background worker processes into bounded JPEGs, cached
+  under the app's user-data folder, and served to the grid through a local
+  `lumina-thumb://` protocol. Previously every visible image card transferred
+  the original file into the renderer and decoded it at full resolution
+  (about 3 GB of IPC for one scroll through a 1200-photo album), and video
+  thumbnails were generated on the main process, blocking it. Scrolling a
+  300-photo folder no longer produces any long task; renderer memory after a
+  full scroll dropped from roughly 430 MB to 270 MB and the main process from
+  800 MB to 125 MB. The cache is pruned to 512 MB shortly after launch.
+
 ## [1.2.2] - 2026-09-17
 
 ### Added

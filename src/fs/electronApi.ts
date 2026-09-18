@@ -114,7 +114,8 @@ export interface LuminaNativeApi {
   redoNativePaste(): Promise<{ handled: boolean }>;
   restoreDeleted(paths: string[]): Promise<void>;
   readFile(filePath: string): Promise<ArrayBuffer>;
-  thumbnail(filePath: string): Promise<string | null>;
+  /** Synchronous: builds the lumina-thumb:// URL the main process serves a cached Shell thumbnail from. */
+  thumbnailUrl(nativePath: string, version: string): string;
   openPath(targetPath: string): Promise<boolean>;
   reveal(targetPath: string): Promise<boolean>;
   getUpdateState(): Promise<AppUpdateState>;
