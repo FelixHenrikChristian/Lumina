@@ -49,7 +49,7 @@ test("support, notices, and changelog point users to the right resources", () =>
   const notices = read("THIRD_PARTY_NOTICES.md");
   const changelog = read("CHANGELOG.md");
   assert.match(support, /github\.com\/FelixHenrikChristian\/Lumina\/issues/);
-  for (const dependency of ["Electron", "electron-updater", "React", "Zustand", "liquid-glass-react"]) {
+  for (const dependency of ["Electron", "electron-updater", "React", "Zustand", "liquid-glass", "@ui-sdk/core"]) {
     assert.match(notices, new RegExp(dependency, "i"));
   }
   assert.match(changelog, /## \[1\.0\.0\] - 2026-07-10/);

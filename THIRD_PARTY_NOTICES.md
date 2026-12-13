@@ -13,8 +13,9 @@ remain in effect for their respective components.
   <https://github.com/pmndrs/zustand>
 - **electron-updater** — Copyright (c) 2015 Loopline Systems —
   <https://github.com/electron-userland/electron-builder>
-- **liquid-glass-react** (adapted source in `src/vendor`) — Copyright 2025 MAX
-  ROVENSKY — <https://github.com/rdev/liquid-glass-react>
+- **liquid-glass** (components in `src/components/liquid-glass`) — Copyright
+  Bilal Gürşen — <https://github.com/bilalgursen/liquid-glass>
+- **@ui-sdk/core and @ui-sdk/react** — <https://github.com/ui-sdk/ui-sdk>
 
 The following MIT License text applies to each component listed above:
 
