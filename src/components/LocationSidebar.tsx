@@ -5,10 +5,13 @@ import { useOverlay } from "./overlays";
 import { ConfirmDialog } from "./overlays";
 import { FolderIcon, MoreIcon, PlusIcon, TrashIcon, EditIcon } from "./icons";
 import { LiquidGlassButton } from "./LiquidGlassButton";
+import { GlassButton, GlassLayer, GlassLens } from "./liquid-glass";
+import { buttonClearTint } from "./glassOptics";
 
 export function LocationSidebar() {
   const t = useT();
   const locations = useLumina((s) => s.locations);
+  const glass = useLumina((s) => s.settings.glass);
   const selectedId = useLumina((s) => s.selectedLocationId);
   const selectLocation = useLumina((s) => s.selectLocation);
   const renameLocation = useLumina((s) => s.renameLocation);
@@ -41,27 +44,38 @@ export function LocationSidebar() {
       <header className="sidebar-header">
         <h2>{t("Locations")}</h2>
         <div className="sidebar-actions">
-          <button
-            type="button"
-            className="lg-button icon-only"
+          <GlassButton
+            size="sm"
+            tint={buttonClearTint(glass)}
+            pull={glass.pull}
+            tempo={glass.tempo}
+            className="!h-7 !w-7 !p-0"
             title={canAddFolder ? t("AddLocation") : t("FsaUnsupported")}
+            aria-label={canAddFolder ? t("AddLocation") : t("FsaUnsupported")}
             disabled={!canAddFolder}
             onClick={() => void addRealLocation()}
           >
-            <PlusIcon />
-          </button>
+            <PlusIcon size={14} />
+          </GlassButton>
         </div>
       </header>
 
       <div className="sidebar-scroll">
-        {locations.length === 0 && (
+        {locations.length === 0 ? (
           <p className="sidebar-empty">{t("LocationsEmpty")}</p>
-        )}
-        <ul className="location-list">
-          {locations.map((location) => (
-            <li key={location.id}>
-              {renamingId === location.id ? (
+        ) : (
+          <div
+            role="radiogroup"
+            aria-label={t("Locations")}
+            data-glass-host=""
+            className="location-glass-list"
+          >
+            <GlassLens value={selectedId} orientation="vertical" />
+            {locations.map((location) => {
+              const selected = location.id === selectedId;
+              return renamingId === location.id ? (
                 <input
+                  key={location.id}
                   className="lg-input location-rename"
                   defaultValue={location.name}
                   autoFocus
@@ -81,23 +95,48 @@ export function LocationSidebar() {
                 />
               ) : (
                 <div
-                  className={`location-row${location.id === selectedId ? " is-selected" : ""}`}
-                  role="button"
+                  key={location.id}
+                  className={`location-row${selected ? " is-selected" : ""}`}
+                  role="radio"
+                  aria-checked={selected}
                   tabIndex={0}
                   onClick={() => void selectLocation(location.id)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") void selectLocation(location.id);
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      void selectLocation(location.id);
+                    }
                   }}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     openMenu(e.clientX, e.clientY, menuFor(location.id));
                   }}
                 >
-                  <FolderIcon />
+                  {selected && (
+                    <span
+                      aria-hidden
+                      data-glass-highlight=""
+                      className="absolute inset-0 rounded-[14px] bg-neutral-700 [[data-glass-moving]_&]:opacity-0"
+                    />
+                  )}
+                  <FolderIcon size={15} />
                   <span className="location-name" title={location.name}>
                     {location.name}
                   </span>
-                  {location.kind === "demo" && <span className="location-badge">demo</span>}
+                  {location.kind === "demo" && (
+                    <span
+                      data-glass-host=""
+                      className="location-glass-pill"
+                    >
+                      <GlassLayer
+                        material="clear"
+                        tint={buttonClearTint(glass)}
+                        swell={false}
+                        pull={false}
+                      />
+                      DEMO
+                    </span>
+                  )}
                   <button
                     type="button"
                     className="row-more"
@@ -111,10 +150,10 @@ export function LocationSidebar() {
                     <MoreIcon />
                   </button>
                 </div>
-              )}
-            </li>
-          ))}
-        </ul>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <footer className="sidebar-footer">
@@ -125,7 +164,7 @@ export function LocationSidebar() {
         {locations.length > 0 && (
           <LiquidGlassButton
             size="compact"
-            variant="danger"
+            className="sidebar-clear-btn"
             onClick={() => setConfirmClear(true)}
           >
             <TrashIcon size={12} />

@@ -53,18 +53,18 @@ export interface AppState {
 
 export type SidebarView = "locations" | "tags";
 
-export type GlassMode = "standard" | "polar" | "prominent" | "shader";
+export type GlassTempo = "default" | "quick";
 
-/** liquid-glass-react surface tuning, user-editable in Settings. */
+/** WebGL2 liquid-glass tuning, user-editable in Settings. */
 export interface GlassConfig {
-  readonly mode: GlassMode;
-  readonly displacementScale: number;
-  readonly blurAmount: number;
+  readonly tint: number;
+  readonly blur: number;
+  readonly refraction: number;
   readonly saturation: number;
-  readonly aberrationIntensity: number;
-  readonly elasticity: number;
+  readonly dispersion: number;
   readonly cornerRadius: number;
-  readonly overLight: boolean;
+  readonly pull: boolean;
+  readonly tempo: GlassTempo;
 }
 
 export interface CustomWallpaper {
@@ -73,29 +73,19 @@ export interface CustomWallpaper {
 }
 
 export const DEFAULT_GLASS_CONFIG: GlassConfig = {
-  mode: "standard",
-  displacementScale: 64,
-  blurAmount: 0.12,
-  saturation: 140,
-  aberrationIntensity: 2,
-  elasticity: 0.15,
+  tint: 0.24,
+  blur: 8,
+  refraction: 1.15,
+  saturation: 1.55,
+  dispersion: 0.18,
   cornerRadius: 24,
-  overLight: false,
+  pull: true,
+  tempo: "default",
 };
 
-export const GLASS_MODES: readonly GlassMode[] = [
-  "standard",
-  "polar",
-  "prominent",
-  "shader",
-];
+export const GLASS_TEMPOS: readonly GlassTempo[] = ["default", "quick"];
 
-/**
- * Persisted glass configs may be partial (older versions) or hand-edited;
- * out-of-range numbers just look odd, but an unknown mode makes
- * liquid-glass-react throw. Clamp everything to the ranges the settings
- * UI offers.
- */
+/** Clamp persisted WebGL2 liquid-glass settings to valid ranges. */
 export function normalizeGlassConfig(value: Partial<GlassConfig> | undefined): GlassConfig {
   const d = DEFAULT_GLASS_CONFIG;
   const raw = value ?? {};
@@ -104,14 +94,14 @@ export function normalizeGlassConfig(value: Partial<GlassConfig> | undefined): G
       ? Math.min(Math.max(v, min), max)
       : fallback;
   return {
-    mode: GLASS_MODES.includes(raw.mode as GlassMode) ? (raw.mode as GlassMode) : d.mode,
-    displacementScale: num(raw.displacementScale, 0, 200, d.displacementScale),
-    blurAmount: num(raw.blurAmount, 0, 1, d.blurAmount),
-    saturation: num(raw.saturation, 100, 300, d.saturation),
-    aberrationIntensity: num(raw.aberrationIntensity, 0, 20, d.aberrationIntensity),
-    elasticity: num(raw.elasticity, 0, 1, d.elasticity),
-    cornerRadius: num(raw.cornerRadius, 0, 100, d.cornerRadius),
-    overLight: typeof raw.overLight === "boolean" ? raw.overLight : d.overLight,
+    tint: num(raw.tint, 0, 1, d.tint),
+    blur: num(raw.blur, 0, 24, d.blur),
+    refraction: num(raw.refraction, 0, 2, d.refraction),
+    saturation: num(raw.saturation, 0.8, 2.2, d.saturation),
+    dispersion: num(raw.dispersion, 0, 1, d.dispersion),
+    cornerRadius: num(raw.cornerRadius, 12, 36, d.cornerRadius),
+    pull: typeof raw.pull === "boolean" ? raw.pull : d.pull,
+    tempo: GLASS_TEMPOS.includes(raw.tempo as GlassTempo) ? (raw.tempo as GlassTempo) : d.tempo,
   };
 }
 
@@ -196,7 +186,7 @@ export interface LocationPathSegment {
 }
 
 export const CARD_WIDTH_ZOOM_LEVELS = [176, 208, 240, 280, 320, 368] as const;
-export const INFO_PANEL_HEIGHT = 48;
+export const INFO_PANEL_HEIGHT = 56;
 
 export function cardHeightForWidth(width: number): number {
   return Math.round((width * 9) / 16 + INFO_PANEL_HEIGHT);

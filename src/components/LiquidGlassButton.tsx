@@ -1,11 +1,12 @@
 import {
   forwardRef,
   type ButtonHTMLAttributes,
+  type MouseEvent,
   type ReactNode,
 } from "react";
-import LiquidGlass from "../vendor/liquid-glass";
+import { GlassButton } from "./liquid-glass";
 import { useLumina } from "../state/store";
-import { interactiveLiquidGlassProps } from "./interactiveLiquidGlass";
+import { buttonClearTint } from "./glassOptics";
 
 export type LiquidGlassButtonVariant = "default" | "primary" | "danger";
 export type LiquidGlassButtonSize = "regular" | "compact";
@@ -17,7 +18,16 @@ export interface LiquidGlassButtonProps
   size?: LiquidGlassButtonSize;
 }
 
-const ENABLE_GLASS_INTERACTION = () => undefined;
+const VARIANT_CLASSES: Record<LiquidGlassButtonVariant, string> = {
+  default: "text-white/90",
+  primary: "bg-[#2f81f7]/88 text-white",
+  danger: "bg-[#d94862]/82 text-white",
+};
+
+const SIZE_CLASSES: Record<LiquidGlassButtonSize, string> = {
+  regular: "!h-8 !px-4 !text-[13px]",
+  compact: "!h-7 !px-3 !text-xs !font-medium",
+};
 
 export const LiquidGlassButton = forwardRef<
   HTMLButtonElement,
@@ -27,8 +37,8 @@ export const LiquidGlassButton = forwardRef<
     children,
     className = "",
     disabled = false,
+    onClick,
     size = "regular",
-    style,
     type = "button",
     variant = "default",
     ...buttonProps
@@ -36,33 +46,35 @@ export const LiquidGlassButton = forwardRef<
   ref,
 ) {
   const glass = useLumina((state) => state.settings.glass);
+  const material = variant === "default" ? "clear" : "tinted";
   const classes = [
-    "liquid-glass-button__control",
+    VARIANT_CLASSES[variant],
+    SIZE_CLASSES[size],
     className,
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div
-      className={`liquid-glass-button liquid-glass-button--${size} liquid-glass-button--${variant}${disabled ? " is-disabled" : ""}`}
+    <GlassButton
+      {...buttonProps}
+      ref={ref}
+      type={type}
+      disabled={disabled}
+      size="sm"
+      material={material}
+      tint={material === "clear" ? buttonClearTint(glass) : undefined}
+      pull={disabled ? false : glass.pull}
+      tempo={glass.tempo}
+      className={classes}
+      onClick={
+        onClick
+          ? (event) => onClick(event as unknown as MouseEvent<HTMLButtonElement>)
+          : undefined
+      }
     >
-      <LiquidGlass
-        {...interactiveLiquidGlassProps(glass, disabled)}
-        className="liquid-glass-button-surface"
-        style={{ position: "relative", top: "50%", left: "50%" }}
-        onClick={disabled ? undefined : ENABLE_GLASS_INTERACTION}
-      >
-        <button
-          {...buttonProps}
-          ref={ref}
-          type={type}
-          className={classes}
-          disabled={disabled}
-          style={{ borderRadius: `${glass.cornerRadius}px`, ...style }}
-        >
-          {children}
-        </button>
-      </LiquidGlass>
-    </div>
+      {children}
+    </GlassButton>
   );
 });
 

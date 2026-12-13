@@ -5,7 +5,8 @@ import { LocationSidebar } from "./components/LocationSidebar";
 import { TagSidebar } from "./components/TagSidebar";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { FileExplorer } from "./components/FileExplorer";
-import { StaticLiquidGlassSurface } from "./components/StaticLiquidGlassSurface";
+import { GlassButton, GlassCard, GlassTabs, setGlassTempo } from "./components/liquid-glass";
+import { buttonClearTint, panelGlassOptics } from "./components/glassOptics";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -27,6 +28,21 @@ export default function App() {
   const sidebarCollapsed = useLumina((s) => s.settings.sidebarCollapsed);
   const glass = useLumina((s) => s.settings.glass);
   const customWallpaper = useLumina((s) => s.settings.customWallpaper);
+
+  useEffect(() => {
+    setGlassTempo(glass.tempo);
+  }, [glass.tempo]);
+
+  // Trigger the WebGL2 glass engine to re-snapshot the backdrop whenever the
+  // custom wallpaper changes (and after the new image finishes loading).
+  useEffect(() => {
+    window.dispatchEvent(new Event("resize"));
+    if (!customWallpaper?.url) return;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => window.dispatchEvent(new Event("resize"));
+    img.src = customWallpaper.url;
+  }, [customWallpaper?.url]);
   const setSidebarView = useLumina((s) => s.setSidebarView);
   const toggleSidebar = useLumina((s) => s.toggleSidebar);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -117,41 +133,47 @@ export default function App() {
       />
       <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
         <div className="app-sidebar-frame">
-          <StaticLiquidGlassSurface glass={glass} className="sidebar-liquid-glass">
+          <GlassCard
+            className="app-panel-card"
+            tint={glass.tint}
+            blur={glass.blur}
+            optics={panelGlassOptics(glass)}
+            style={{ borderRadius: `${glass.cornerRadius}px` }}
+          >
             <aside id="app-sidebar" className="app-sidebar" inert={sidebarCollapsed}>
               <div className="sidebar-brand">
                 <span className="sidebar-brand-mark" />
                 {t("AppTitle")}
-                <button
-                  type="button"
-                  className={`nav-button settings-button${updateNeedsAttention ? " has-update" : ""}`}
+                <GlassButton
+                  size="sm"
+                  tint={buttonClearTint(glass)}
+                  pull={glass.pull}
+                  tempo={glass.tempo}
+                  className={`settings-button !h-8 !w-8 !p-0${updateNeedsAttention ? " has-update" : ""}`}
                   title={settingsLabel}
                   aria-label={settingsLabel}
                   aria-haspopup="dialog"
                   onClick={() => setSettingsOpen(true)}
                 >
-                  <SettingsIcon />
-                </button>
+                  <SettingsIcon size={15} />
+                </GlassButton>
               </div>
-              <nav className="sidebar-tabs" role="tablist">
-                {SIDEBAR_TABS.map(({ view, labelKey, Icon }) => (
-                  <button
-                    key={view}
-                    type="button"
-                    role="tab"
-                    aria-selected={sidebarView === view}
-                    className={`sidebar-tab${sidebarView === view ? " is-active" : ""}`}
-                    onClick={() => setSidebarView(view)}
-                  >
-                    <Icon size={15} />
-                    {t(labelKey)}
-                  </button>
-                ))}
-              </nav>
+              <GlassTabs
+                aria-label={t("AppTitle")}
+                size="sm"
+                className="sidebar-glass-tabs"
+                value={sidebarView}
+                onValueChange={setSidebarView}
+                options={SIDEBAR_TABS.map(({ view, labelKey, Icon }) => ({
+                  value: view,
+                  label: t(labelKey),
+                  icon: <Icon size={14} />,
+                }))}
+              />
               {sidebarView === "locations" && <LocationSidebar />}
               {sidebarView === "tags" && <TagSidebar />}
             </aside>
-          </StaticLiquidGlassSurface>
+          </GlassCard>
         </div>
         <button
           type="button"
@@ -167,11 +189,17 @@ export default function App() {
           </span>
         </button>
         <div className="app-main-frame">
-          <StaticLiquidGlassSurface glass={glass} className="main-liquid-glass">
+          <GlassCard
+            className="app-panel-card"
+            tint={glass.tint}
+            blur={glass.blur}
+            optics={panelGlassOptics(glass)}
+            style={{ borderRadius: `${glass.cornerRadius}px` }}
+          >
             <main className="app-main">
               <FileExplorer />
             </main>
-          </StaticLiquidGlassSurface>
+          </GlassCard>
         </div>
       </div>
       {settingsOpen && (

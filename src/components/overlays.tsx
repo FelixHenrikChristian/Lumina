@@ -4,18 +4,29 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import LiquidGlass from "../vendor/liquid-glass";
-import { LiquidGlassButton } from "./LiquidGlassButton";
+import { GlassCard } from "./liquid-glass";
+import {
+  GlassDialog as KitGlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from "./liquid-glass/glass-dialog";
+import { SURFACE_CARD } from "./liquid-glass/glass-popup";
+import { cardGlassOptics } from "./glassOptics";
 import { useLumina } from "../state/store";
 
 // ---------------------------------------------------------------------------
-// Context menu / popover: one open surface at a time, closed on outside
-// pointer-down, Escape, scroll, or resize.
+// Context menu: one open surface at a time, closed on outside pointer-down,
+// Escape, scroll, or resize. Rendered on official SURFACE_CARD WebGL2 glass
+// with Apple spring entrance motion and per-item press lighting.
 
 export interface MenuEntry {
   key: string;
@@ -75,8 +86,12 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
     };
   }, [menu, closeMenu]);
 
+  // Stable context value: every FileCard consumes it, and a fresh object per
+  // render would re-render all mounted cards whenever a menu opens or closes.
+  const api = useMemo(() => ({ openMenu, closeMenu }), [openMenu, closeMenu]);
+
   return (
-    <OverlayContext.Provider value={{ openMenu, closeMenu }}>
+    <OverlayContext.Provider value={api}>
       {children}
       {menu &&
         createPortal(
@@ -112,94 +127,43 @@ function ContextMenuSurface({
   return (
     <div
       ref={ref}
-      className="lg-menu lg-panel"
+      className="lg-menu-shell"
       role="menu"
       style={{ left: pos.x, top: pos.y }}
     >
-      {menu.entries.map((entry) => (
-        <div key={entry.key} className="lg-menu-item-wrap">
-          {entry.separatorAbove && <div className="lg-menu-separator" />}
-          <button
-            type="button"
-            role="menuitem"
-            className={`lg-menu-item${entry.danger ? " is-danger" : ""}`}
-            disabled={entry.disabled}
-            onClick={() => {
-              onClose();
-              entry.onSelect();
-            }}
-          >
-            {entry.icon && <span className="lg-menu-icon">{entry.icon}</span>}
-            <span>{entry.label}</span>
-          </button>
+      <GlassCard
+        {...SURFACE_CARD}
+        className="lg-menu-card"
+      >
+        <div className="lg-menu-body">
+          {menu.entries.map((entry) => (
+            <div key={entry.key} className="lg-menu-item-wrap">
+              {entry.separatorAbove && <div className="lg-menu-separator" />}
+              <button
+                type="button"
+                role="menuitem"
+                data-glass-pick=""
+                className={`lg-menu-item${entry.danger ? " is-danger" : ""}`}
+                disabled={entry.disabled}
+                onClick={() => {
+                  onClose();
+                  entry.onSelect();
+                }}
+              >
+                {entry.icon && <span className="lg-menu-icon">{entry.icon}</span>}
+                <span>{entry.label}</span>
+              </button>
+            </div>
+          ))}
         </div>
-      ))}
+      </GlassCard>
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Anchored popover (sort menu, tag filter flyout).
-
-export function Popover({
-  anchor,
-  onClose,
-  align = "start",
-  children,
-}: {
-  anchor: HTMLElement;
-  onClose(): void;
-  align?: "start" | "end";
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const anchorRect = anchor.getBoundingClientRect();
-    const rect = el.getBoundingClientRect();
-    const x =
-      align === "end" ? anchorRect.right - rect.width : anchorRect.left;
-    setPos({
-      x: Math.max(8, Math.min(x, window.innerWidth - rect.width - 8)),
-      y: Math.min(anchorRect.bottom + 8, window.innerHeight - rect.height - 8),
-    });
-  }, [anchor, align]);
-
-  useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!ref.current?.contains(target) && !anchor.contains(target)) onClose();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("keydown", onKeyDown, true);
-    window.addEventListener("resize", onClose);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("keydown", onKeyDown, true);
-      window.removeEventListener("resize", onClose);
-    };
-  }, [anchor, onClose]);
-
-  return createPortal(
-    <div
-      ref={ref}
-      className="lg-popover lg-panel"
-      style={pos ? { left: pos.x, top: pos.y, visibility: "visible" } : undefined}
-    >
-      {children}
-    </div>,
-    document.body,
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Modal dialog on a LiquidGlass surface.
+// Modal dialog powered by official bilalgursen/liquid-glass GlassDialog
+// (Apple spring entrance/exit motion, dim backdrop, Escape / Cmd+. handling).
 
 export function GlassDialog({
   title,
@@ -214,54 +178,28 @@ export function GlassDialog({
 }) {
   const glass = useLumina((s) => s.settings.glass);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        onDismiss();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [onDismiss]);
-
-  return createPortal(
-    <div
-      className="lg-dialog-backdrop"
-      onPointerDown={(event) => {
-        if (event.target === event.currentTarget) onDismiss();
+  return (
+    <KitGlassDialog
+      open
+      onOpenChange={(next) => {
+        if (!next) onDismiss();
       }}
     >
-      <LiquidGlass
-        // Positioning must go through the style prop: the library renders
-        // its tint/shine layers as siblings that copy position/top/left
-        // from here — a CSS class on the root would leave them stranded.
-        style={{ position: "absolute", top: "50%", left: "50%" }}
-        mode={glass.mode}
-        cornerRadius={glass.cornerRadius}
-        displacementScale={glass.displacementScale}
-        blurAmount={glass.blurAmount}
-        saturation={glass.saturation}
-        aberrationIntensity={glass.aberrationIntensity}
-        elasticity={0}
-        animate={false} // dialogs are static: no deformation or transitions
-        trackLight={true}
-        overLight={glass.overLight}
-        padding="0px"
+      <GlassDialogContent
+        dim={0.28}
+        tint={glass.tint}
+        blur={glass.blur}
+        optics={cardGlassOptics(glass)}
+        className="lg-dialog-pane"
+        style={{
+          width: `min(${width}px, calc(100vw - 2rem))`,
+          borderRadius: `${Math.max(glass.cornerRadius, 24)}px`,
+        }}
       >
-        <div
-          className="lg-dialog"
-          style={{ width }}
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-        >
-          <div className="lg-dialog-title">{title}</div>
-          {children}
-        </div>
-      </LiquidGlass>
-    </div>,
-    document.body,
+        <GlassDialogTitle className="lg-dialog-title">{title}</GlassDialogTitle>
+        <div className="lg-dialog-body">{children}</div>
+      </GlassDialogContent>
+    </KitGlassDialog>
   );
 }
 
@@ -282,21 +220,38 @@ export function ConfirmDialog({
   onConfirm(): void;
   onCancel(): void;
 }) {
+  const glass = useLumina((s) => s.settings.glass);
+
   return (
-    <GlassDialog title={title} onDismiss={onCancel} width={380}>
-      <p className="lg-dialog-message">{message}</p>
-      <div className="lg-dialog-actions">
-        <LiquidGlassButton onClick={onCancel}>
-          {cancelLabel}
-        </LiquidGlassButton>
-        <LiquidGlassButton
-          variant={danger ? "danger" : "primary"}
-          onClick={onConfirm}
-          autoFocus
-        >
-          {confirmLabel}
-        </LiquidGlassButton>
-      </div>
-    </GlassDialog>
+    <KitGlassDialog
+      alert
+      open
+      onOpenChange={(next) => {
+        if (!next) onCancel();
+      }}
+    >
+      <GlassDialogContent
+        dim={0.32}
+        tint={glass.tint}
+        blur={glass.blur}
+        optics={cardGlassOptics(glass)}
+        style={{ borderRadius: `${Math.max(glass.cornerRadius, 28)}px` }}
+      >
+        <GlassDialogTitle>{title}</GlassDialogTitle>
+        <GlassDialogDescription>{message}</GlassDialogDescription>
+        <GlassDialogFooter>
+          <GlassDialogClose variant="quiet" onClick={onCancel}>
+            {cancelLabel}
+          </GlassDialogClose>
+          <GlassDialogClose
+            variant={danger ? "destructive" : "solid"}
+            onClick={onConfirm}
+            autoFocus
+          >
+            {confirmLabel}
+          </GlassDialogClose>
+        </GlassDialogFooter>
+      </GlassDialogContent>
+    </KitGlassDialog>
   );
 }

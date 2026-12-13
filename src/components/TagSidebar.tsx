@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { tagStyleFor, useLumina, useT } from "../state/store";
 import type { Tag, TagGroup } from "../core/models";
 import {
@@ -12,6 +12,8 @@ import { exportTagLibrary, importTagLibrary } from "../core/tagTransfer";
 import { beginTagDrag, endTagDrag } from "./tagDrag";
 import { ConfirmDialog, GlassDialog, useOverlay } from "./overlays";
 import { LiquidGlassButton } from "./LiquidGlassButton";
+import { GlassButton } from "./liquid-glass";
+import { buttonClearTint } from "./glassOptics";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -38,6 +40,7 @@ interface TagDraft {
 export function TagSidebar() {
   const t = useT();
   const tagGroups = useLumina((s) => s.tagGroups);
+  const glass = useLumina((s) => s.settings.glass);
   const tagStyles = useLumina((s) => s.tagStyles);
   const saveTagLibrary = useLumina((s) => s.saveTagLibrary);
   const upsertGroup = useLumina((s) => s.upsertGroup);
@@ -129,14 +132,18 @@ export function TagSidebar() {
       <header className="sidebar-header">
         <h2>{t("Tags")}</h2>
         <div className="sidebar-actions">
-          <button
-            type="button"
-            className="lg-button icon-only"
+          <GlassButton
+            size="sm"
+            tint={buttonClearTint(glass)}
+            pull={glass.pull}
+            tempo={glass.tempo}
+            className="!h-7 !w-7 !p-0"
             title={t("AddTagGroup")}
+            aria-label={t("AddTagGroup")}
             onClick={() => setGroupDraft("new")}
           >
-            <PlusIcon />
-          </button>
+            <PlusIcon size={14} />
+          </GlassButton>
         </div>
       </header>
 
@@ -194,11 +201,10 @@ export function TagSidebar() {
                       <button
                         key={tag.id}
                         type="button"
-                        className="tag-chip"
+                        className="tag-chip tag-chip-tinted"
                         style={{
-                          background: cssColorFor(style.color),
-                          color: style.textColor,
-                        }}
+                          "--tag-color": cssColorFor(style.color),
+                        } as CSSProperties}
                         draggable
                         title={tag.name}
                         onContextMenu={(e) => {
@@ -208,7 +214,8 @@ export function TagSidebar() {
                         onDragStart={(e) => beginTagDrag(e.dataTransfer, { name: tag.name })}
                         onDragEnd={endTagDrag}
                       >
-                        {tag.name}
+                        <span className="tag-chip-dot" aria-hidden="true" />
+                        <span className="tag-chip-label">{tag.name}</span>
                       </button>
                     );
                   })}
@@ -248,7 +255,7 @@ export function TagSidebar() {
         {tagGroups.length > 0 && (
           <LiquidGlassButton
             size="compact"
-            variant="danger"
+            className="sidebar-clear-btn"
             onClick={() => setConfirmClear(true)}
           >
             <TrashIcon size={12} />

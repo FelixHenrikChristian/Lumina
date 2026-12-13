@@ -1,4 +1,4 @@
-import type { ReactElement, SVGProps } from "react";
+import { useId, type ReactElement, type SVGProps } from "react";
 import type { FileGlyphKind } from "../core/models";
 
 // Stroke icon set drawn on a 24px grid, sized via the CSS `--icon-size` of
@@ -225,17 +225,135 @@ export const FileIcon = (p: IconProps) => (
   </Icon>
 );
 
-const GLYPHS: Record<FileGlyphKind, (p: IconProps) => ReactElement> = {
-  folder: FolderIcon,
-  image: ImageIcon,
-  video: VideoIcon,
-  audio: AudioIcon,
-  document: DocumentIcon,
-  archive: ArchiveIcon,
-  generic: FileIcon,
+function FolderGlyph({ size = 54, className, ...rest }: IconProps) {
+  const uid = useId();
+  const backId = `${uid}-fb`;
+  const frontId = `${uid}-ff`;
+  const sheenId = `${uid}-fs`;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      {...rest}
+    >
+      <defs>
+        <linearGradient id={backId} x1="8" y1="12" x2="52" y2="50" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#6eb4ff" stopOpacity="0.88" />
+          <stop offset="100%" stopColor="#2f66d0" stopOpacity="0.82" />
+        </linearGradient>
+        <linearGradient id={frontId} x1="10" y1="22" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#94d0ff" stopOpacity="0.95" />
+          <stop offset="48%" stopColor="#4f95ff" stopOpacity="0.86" />
+          <stop offset="100%" stopColor="#2d63cb" stopOpacity="0.92" />
+        </linearGradient>
+        <linearGradient id={sheenId} x1="12" y1="22" x2="48" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.46" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {/* Back folder tab */}
+      <path
+        d="M8 17.5C8 14.462 10.462 12 13.5 12h11.8c1.66 0 3.22.78 4.22 2.11l2.06 2.75c.63.84 1.62 1.34 2.67 1.34H50.5c3.038 0 5.5 2.462 5.5 5.5V46.5c0 3.038-2.462 5.5-5.5 5.5h-37C10.462 52 8 49.538 8 46.5V17.5Z"
+        fill={`url(#${backId})`}
+      />
+      {/* Front translucent glass flap */}
+      <rect
+        x="8"
+        y="22"
+        width="48"
+        height="30"
+        rx="6"
+        fill={`url(#${frontId})`}
+      />
+      <rect
+        x="8.5"
+        y="22.5"
+        width="47"
+        height="29"
+        rx="5.5"
+        fill={`url(#${sheenId})`}
+        stroke="rgba(255,255,255,0.34)"
+        strokeWidth="1"
+      />
+      {/* Subtle inner ridge */}
+      <line
+        x1="15"
+        y1="27"
+        x2="49"
+        y2="27"
+        stroke="rgba(255,255,255,0.28)"
+        strokeWidth="1"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+const FILE_BADGE_THEMES: Record<
+  Exclude<FileGlyphKind, "folder">,
+  { top: string; bottom: string; stroke: string; Icon: (p: IconProps) => ReactElement }
+> = {
+  image: {
+    top: "rgba(52, 211, 153, 0.24)",
+    bottom: "rgba(16, 185, 129, 0.12)",
+    stroke: "rgba(110, 231, 183, 0.45)",
+    Icon: ImageIcon,
+  },
+  video: {
+    top: "rgba(167, 139, 250, 0.26)",
+    bottom: "rgba(124, 58, 237, 0.12)",
+    stroke: "rgba(196, 181, 253, 0.45)",
+    Icon: VideoIcon,
+  },
+  audio: {
+    top: "rgba(251, 113, 133, 0.24)",
+    bottom: "rgba(225, 29, 72, 0.12)",
+    stroke: "rgba(253, 164, 175, 0.45)",
+    Icon: AudioIcon,
+  },
+  document: {
+    top: "rgba(96, 165, 250, 0.24)",
+    bottom: "rgba(37, 99, 235, 0.12)",
+    stroke: "rgba(147, 197, 253, 0.45)",
+    Icon: DocumentIcon,
+  },
+  archive: {
+    top: "rgba(251, 191, 36, 0.24)",
+    bottom: "rgba(217, 119, 6, 0.12)",
+    stroke: "rgba(253, 224, 71, 0.42)",
+    Icon: ArchiveIcon,
+  },
+  generic: {
+    top: "rgba(148, 163, 184, 0.2)",
+    bottom: "rgba(100, 116, 139, 0.1)",
+    stroke: "rgba(203, 213, 225, 0.34)",
+    Icon: FileIcon,
+  },
 };
 
-export function GlyphIcon({ kind, ...rest }: IconProps & { kind: FileGlyphKind }) {
-  const Component = GLYPHS[kind];
-  return <Component {...rest} />;
+export function GlyphIcon({ kind, size = 54, className, ...rest }: IconProps & { kind: FileGlyphKind }) {
+  if (kind === "folder") {
+    return <FolderGlyph size={size} className={className} {...rest} />;
+  }
+  const theme = FILE_BADGE_THEMES[kind];
+  const InnerIcon = theme.Icon;
+  const innerSize = Math.round(size * 0.48);
+  return (
+    <span
+      className={`file-glyph-badge${className ? ` ${className}` : ""}`}
+      style={{
+        width: size,
+        height: size,
+        background: `linear-gradient(155deg, ${theme.top}, ${theme.bottom})`,
+        borderColor: theme.stroke,
+      }}
+      aria-hidden="true"
+    >
+      <InnerIcon size={innerSize} />
+    </span>
+  );
 }
