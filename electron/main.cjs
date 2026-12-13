@@ -12,6 +12,7 @@ const { execFile, spawn } = require("node:child_process");
 const { promisify } = require("node:util");
 const { createUpdateController } = require("./updater.cjs");
 const { findRecursiveImportSource, normalizeResolutions, planTransferBatches } = require("./fileOperationPlanning.cjs");
+const { createChangeFilter } = require("./directoryChanges.cjs");
 const {
   THUMBNAIL_PROTOCOL,
   createThumbnailService,
@@ -700,7 +701,14 @@ function wallpaperPathFromUrl(rawUrl) {
 function registerWallpaperProtocol() {
   protocol.handle(wallpaperProtocol, async (request) => {
     const filePath = wallpaperPathFromUrl(request.url);
-    return net.fetch(pathToFileURL(filePath).toString());
+    const response = await net.fetch(pathToFileURL(filePath).toString());
+    const headers = new Headers(response.headers);
+    headers.set("Access-Control-Allow-Origin", "*");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   });
 }
 
@@ -758,7 +766,11 @@ function registerThumbnailProtocol() {
     try {
       const cached = await thumbnailService.thumbnailPathFor(nativePath, version, request.signal);
       return new Response(nodeFs.createReadStream(cached), {
-        headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=31536000, immutable" },
+        headers: {
+          "Content-Type": "image/jpeg",
+          "Cache-Control": "private, max-age=31536000, immutable",
+          "Access-Control-Allow-Origin": "*",
+        },
       });
     } catch {
       // No Shell thumbnail (unsupported format, missing file, aborted):
@@ -864,12 +876,28 @@ function registerIpc() {
       clearTimeout(previous.timer);
       previous.watcher.close();
     }
-    const entry = { token: crypto.randomUUID(), watcher: null, timer: undefined };
-    entry.watcher = nodeFs.watch(directory, { persistent: false, recursive: true }, () => {
+    const entry = { token: crypto.randomUUID(), watcher: null, timer: undefined, filter: createChangeFilter() };
+    const notify = () => {
       clearTimeout(entry.timer);
       entry.timer = setTimeout(() => {
         if (!event.sender.isDestroyed()) event.sender.send("lumina:directoryChanged");
       }, 120);
+    };
+    entry.watcher = nodeFs.watch(directory, { persistent: false, recursive: true }, (eventType, filename) => {
+      // Reading a file for its thumbnail updates its last-access time,
+      // which this watcher reports as a "change". Stat before notifying so
+      // that noise never turns into a full relist (see directoryChanges.cjs).
+      if (eventType !== "change" || !filename) {
+        notify();
+        return;
+      }
+      const fullPath = path.join(directory, String(filename));
+      fs.stat(fullPath).then(
+        (stat) => {
+          if (entry.filter.shouldNotify(eventType, fullPath, stat)) notify();
+        },
+        () => notify(),
+      );
     });
     entry.watcher.on("error", () => {
       entry.watcher.close();
@@ -898,10 +926,12 @@ function registerIpc() {
     directoryWatchers.delete(event.sender.id);
   });
 
-  ipcMain.handle("lumina:list", async (_event, dirPath) => {
+  ipcMain.handle("lumina:list", async (event, dirPath) => {
     const dir = assertAllowed(dirPath);
     const dirents = await fs.readdir(dir, { withFileTypes: true });
-    return Promise.all(dirents.map((d) => entryInfo(dir, d, "")));
+    const entries = await Promise.all(dirents.map((d) => entryInfo(dir, d, "")));
+    directoryWatchers.get(event.sender.id)?.filter.remember(entries);
+    return entries;
   });
 
   ipcMain.handle("lumina:pathExists", async (_event, targetPath) => {
@@ -915,7 +945,7 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle("lumina:listRecursive", async (_event, rootPath) => {
+  ipcMain.handle("lumina:listRecursive", async (event, rootPath) => {
     const root = assertAllowed(rootPath);
     const results = [];
     const walk = async (dir, relative) => {
@@ -937,6 +967,7 @@ function registerIpc() {
       }
     };
     await walk(root, ".");
+    directoryWatchers.get(event.sender.id)?.filter.remember(results);
     return results;
   });
 

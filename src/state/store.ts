@@ -24,6 +24,7 @@ import type {
   TransferConflictResolutions,
 } from "../fs/types";
 import { sortFileItems } from "../core/sorting";
+import { sameListing } from "../core/listingDiff";
 import { resolveLanguage, translate } from "../core/localization";
 import {
   loadAppState,
@@ -333,7 +334,11 @@ export const useLumina = create<LuminaState>((set, get) => {
         );
       }
       if (generation !== loadGeneration) return;
-      set({ files: sortFileItems(items, get().sort, recursive), isBusy: false });
+      const sorted = sortFileItems(items, get().sort, recursive);
+      // A same-directory reload that finds nothing different keeps the
+      // existing item objects so memoized cards do not re-render.
+      if (options?.keepFiles && sameListing(get().files, sorted)) set({ isBusy: false });
+      else set({ files: sorted, isBusy: false });
     } catch (error) {
       if (generation !== loadGeneration) return;
       set({

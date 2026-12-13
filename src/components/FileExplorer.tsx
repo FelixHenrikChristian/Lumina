@@ -1,4 +1,6 @@
 import {
+  memo,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -10,7 +12,12 @@ import {
 } from "react";
 import { tagStyleFor, useLumina, useT, type FileTransferConflict } from "../state/store";
 import type { TransferConflictAction, TransferConflictResolutions } from "../fs/types";
-import type { FileItem, FileSortField, LocationPathSegment } from "../core/models";
+import type {
+  FileItem,
+  FileSortDirection,
+  FileSortField,
+  LocationPathSegment,
+} from "../core/models";
 import { externalDropMoves } from "../core/models";
 import {
   CARD_WIDTH_ZOOM_LEVELS,
@@ -27,6 +34,7 @@ import {
 } from "../fs/electronApi";
 import { searchResultParentPath } from "./searchResultNavigation";
 import { useLazyThumbnail } from "./useThumbnail";
+import { useVirtualGrid } from "./useVirtualGrid";
 import {
   endTagDrag,
   beginTagDrag,
@@ -34,11 +42,31 @@ import {
   hasTagDrag,
   readTagDrag,
 } from "./tagDrag";
-import { ConfirmDialog, GlassDialog, Popover, useOverlay } from "./overlays";
+import { ConfirmDialog, GlassDialog, useOverlay } from "./overlays";
 import { LiquidGlassButton } from "./LiquidGlassButton";
 import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+  GlassCounter,
+} from "./liquid-glass";
+import { GlassInput } from "./liquid-glass/glass-input";
+import {
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuRadioGroup,
+  GlassMenuRadioItem,
+  GlassMenuSeparator,
+  GlassMenuTrigger,
+} from "./liquid-glass/glass-menu";
+import {
+  GlassPopover,
+  GlassPopoverContent,
+  GlassPopoverTrigger,
+} from "./liquid-glass/glass-popover";
+import { buttonClearTint } from "./glassOptics";
+import {
   BackIcon,
-  CheckIcon,
   ChevronRightIcon,
   CloseIcon,
   FilterIcon,
@@ -107,6 +135,8 @@ export function FileExplorer() {
   const clipboardWriteRef = useRef<Promise<void> | null>(null);
   const fileOperationRef = useRef<NativeFileOperationProgress | null>(null);
   const revealTimerRef = useRef<number | null>(null);
+  const virtual = useVirtualGrid(gridRef, files.length, cardWidth, cardHeightForWidth(cardWidth));
+  const { ensureIndexVisible } = virtual;
 
   // Ctrl+wheel zoom needs preventDefault, which React's passive wheel
   // listeners cannot deliver — attach natively.
@@ -123,13 +153,12 @@ export function FileExplorer() {
   }, [selectedLocationId]);
 
   // Same-directory reloads (tag drop, rename, delete, undo) re-focus the
-  // acted-on file; follow it if the reload re-sorted it out of view.
+  // acted-on file; follow it if the reload re-sorted it out of view. The
+  // card may not be mounted yet, so reveal by index rather than by DOM.
   useEffect(() => {
     if (!focusedPath) return;
-    gridRef.current
-      ?.querySelector(`[data-path="${CSS.escape(focusedPath)}"]`)
-      ?.scrollIntoView({ block: "nearest" });
-  }, [focusedPath]);
+    ensureIndexVisible(useLumina.getState().files.findIndex((f) => f.path === focusedPath));
+  }, [focusedPath, ensureIndexVisible]);
 
   useEffect(() => {
     let disposed = false;
@@ -250,16 +279,11 @@ export function FileExplorer() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const columnsOf = (): number => {
-    const grid = gridRef.current;
-    if (!grid) return 1;
-    const tracks = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
-    return Math.max(1, tracks);
-  };
+  const columnsOf = (): number => virtual.columns;
 
-  const restoreGridFocus = () => {
+  const restoreGridFocus = useCallback(() => {
     window.requestAnimationFrame(() => gridRef.current?.focus({ preventScroll: true }));
-  };
+  }, []);
 
   const moveFocus = (delta: number, extend: boolean, focusOnly: boolean) => {
     const state = useLumina.getState();
@@ -273,12 +297,10 @@ export function FileExplorer() {
         ? 0
         : Math.min(Math.max(currentIndex + delta, 0), state.files.length - 1);
     const path = state.files[target].path;
+    ensureIndexVisible(target);
     if (extend) state.extendSelectionTo(path);
     else if (focusOnly) state.focusPath(path);
     else state.selectOnly(path);
-    gridRef.current
-      ?.querySelector(`[data-path="${CSS.escape(path)}"]`)
-      ?.scrollIntoView({ block: "nearest" });
   };
 
   // File-operation shortcuts belong to the explorer window, not to the grid
@@ -441,10 +463,12 @@ export function FileExplorer() {
     if (pendingTransfer.move) setCutPaths(new Set());
   };
 
-  const requestDelete = (permanently: boolean) => {
+  const requestDelete = useCallback((permanently: boolean) => {
     setPermanentDelete(permanently);
     setConfirmDelete(true);
-  };
+  }, []);
+  // Stable per-card callback so memoized cards skip re-rendering.
+  const requestDeleteToTrash = useCallback(() => requestDelete(false), [requestDelete]);
 
   const cancelFileOperation = () => {
     const operation = fileOperationRef.current;
@@ -660,16 +684,22 @@ export function FileExplorer() {
         onDragLeave={onGridDragLeave}
         onDrop={onGridDrop}
       >
-        {files.map((file) => (
+        {virtual.rowsAbove > 0 && (
+          <div className="file-grid-spacer" style={{ gridRow: `span ${virtual.rowsAbove}` }} aria-hidden="true" />
+        )}
+        {files.slice(virtual.start, virtual.end).map((file) => (
           <FileCard
             key={file.path}
             file={file}
             isCut={cutPaths.has(file.path)}
             isExternalDropTarget={externalDropPath === file.path}
             onRenameComplete={restoreGridFocus}
-            onRequestDelete={() => requestDelete(false)}
+            onRequestDelete={requestDeleteToTrash}
           />
         ))}
+        {virtual.rowsBelow > 0 && (
+          <div className="file-grid-spacer" style={{ gridRow: `span ${virtual.rowsBelow}` }} aria-hidden="true" />
+        )}
         {!isBusy && files.length === 0 && !errorMessage && (
           <div className="explorer-empty">
             <GlyphIcon kind="folder" size={44} className="explorer-empty-icon" />
@@ -686,8 +716,10 @@ export function FileExplorer() {
       </div>
 
       <footer className="explorer-status">
-        <span>{t("ItemsCount", files.length)}</span>
-        {selectedCount > 0 && <span>{t("SelectedCount", selectedCount)}</span>}
+        <StatusCount template={t("ItemsCount", "\u0000")} value={files.length} />
+        {selectedCount > 0 && (
+          <StatusCount template={t("SelectedCount", "\u0000")} value={selectedCount} />
+        )}
       </footer>
 
       {confirmDelete && (
@@ -716,6 +748,17 @@ export function FileExplorer() {
         <FileOperationProgressDialog progress={fileOperation} onCancel={cancelFileOperation} />
       )}
     </div>
+  );
+}
+
+function StatusCount({ template, value }: { template: string; value: number }) {
+  const [prefix = "", suffix = ""] = template.split("\u0000");
+  return (
+    <span className="explorer-status-item">
+      {prefix.trim() && <span>{prefix.trim()}</span>}
+      <GlassCounter value={value} className="explorer-status-count" />
+      {suffix.trim() && <span>{suffix.trim()}</span>}
+    </span>
   );
 }
 
@@ -857,9 +900,9 @@ function ExplorerToolbar({
   const filterCount = useLumina((s) => s.selectedTagFilterIds.size);
   const locations = useLumina((s) => s.locations);
   const selectedLocationId = useLumina((s) => s.selectedLocationId);
+  const glass = useLumina((s) => s.settings.glass);
+  const clearTint = buttonClearTint(glass);
 
-  const [sortAnchor, setSortAnchor] = useState<HTMLElement | null>(null);
-  const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
   const searchTimer = useRef<number | undefined>(undefined);
 
   const canGoUp = scope !== null && scope.tryGetParentPath(currentPath) !== null;
@@ -885,231 +928,254 @@ function ExplorerToolbar({
 
   return (
     <div className="explorer-toolbar">
-      <div className="toolbar-group">
-        <button
-          type="button"
-          className="nav-button"
+      <GlassButtonGroup
+        aria-label={t("AppTitle")}
+        size="sm"
+        material="clear"
+        tint={clearTint}
+        tempo={glass.tempo}
+      >
+        <GlassButtonGroupItem
+          className="toolbar-glass-item"
           title={t("Back")}
+          aria-label={t("Back")}
           disabled={backStack.length === 0}
           onClick={() => void useLumina.getState().navigateBack()}
         >
-          <BackIcon />
-        </button>
-        <button
-          type="button"
-          className="nav-button"
+          <BackIcon size={15} />
+        </GlassButtonGroupItem>
+        <GlassButtonGroupItem
+          className="toolbar-glass-item"
           title={t("Forward")}
+          aria-label={t("Forward")}
           disabled={forwardStack.length === 0}
           onClick={() => void useLumina.getState().navigateForward()}
         >
-          <ForwardIcon />
-        </button>
-        <button
-          type="button"
-          className="nav-button"
+          <ForwardIcon size={15} />
+        </GlassButtonGroupItem>
+        <GlassButtonGroupItem
+          className="toolbar-glass-item"
           title={t("UpOneLevel")}
+          aria-label={t("UpOneLevel")}
           disabled={!canGoUp}
           onClick={() => void useLumina.getState().navigateToParent()}
         >
-          <UpIcon />
-        </button>
-        <button
-          type="button"
-          className="nav-button"
+          <UpIcon size={15} />
+        </GlassButtonGroupItem>
+        <GlassButtonGroupSeparator />
+        <GlassButtonGroupItem
+          className="toolbar-glass-item"
           title={t("Refresh")}
+          aria-label={t("Refresh")}
           onClick={() => void useLumina.getState().refresh()}
         >
-          <RefreshIcon />
-        </button>
-      </div>
+          <RefreshIcon size={14} />
+        </GlassButtonGroupItem>
+      </GlassButtonGroup>
 
-      <div className="explorer-search">
-        <SearchIcon size={14} />
-        <input
-          ref={searchRef}
-          type="search"
-          placeholder={searchScopeName ? t("SearchInFolder", searchScopeName) : t("Search")}
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              window.clearTimeout(searchTimer.current);
-              void useLumina.getState().runSearch();
-            } else if (e.key === "Escape" && searchQuery) {
-              e.stopPropagation();
-              onSearchChange("");
-            }
-          }}
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            className="row-more"
-            title={t("Cancel")}
-            onClick={() => onSearchChange("")}
+      <GlassInput
+        ref={searchRef}
+        type="search"
+        size="sm"
+        material="clear"
+        tint={clearTint}
+        blur={4}
+        clearable
+        clearLabel={t("Cancel")}
+        start={<SearchIcon size={14} />}
+        placeholder={searchScopeName ? t("SearchInFolder", searchScopeName) : t("Search")}
+        aria-label={searchScopeName ? t("SearchInFolder", searchScopeName) : t("Search")}
+        value={searchQuery}
+        onValueChange={(next) => onSearchChange(next)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            window.clearTimeout(searchTimer.current);
+            void useLumina.getState().runSearch();
+          } else if (e.key === "Escape" && searchQuery) {
+            e.stopPropagation();
+            onSearchChange("");
+          }
+        }}
+        className="explorer-glass-search flex-1 min-w-[140px]"
+      />
+
+      <div className="toolbar-actions">
+        <GlassButtonGroup
+          aria-label={t("NewFolder")}
+          size="sm"
+          material="clear"
+          tint={clearTint}
+          tempo={glass.tempo}
+        >
+          <GlassButtonGroupItem
+            className="toolbar-glass-item"
+            title={t("NewFolder")}
+            aria-label={t("NewFolder")}
+            onClick={() => void useLumina.getState().createFolder()}
           >
-            <CloseIcon size={12} />
-          </button>
-        )}
-      </div>
+            <PlusIcon size={15} />
+          </GlassButtonGroupItem>
+          <GlassButtonGroupItem
+            className="toolbar-glass-item"
+            title={t("Delete")}
+            aria-label={t("Delete")}
+            disabled={selectedCount === 0}
+            onClick={onRequestDelete}
+          >
+            <TrashIcon size={14} />
+          </GlassButtonGroupItem>
+        </GlassButtonGroup>
 
-      <div className="toolbar-group">
-        <button
-          type="button"
-          className="nav-button"
-          title={t("NewFolder")}
-          onClick={() => void useLumina.getState().createFolder()}
-        >
-          <PlusIcon />
-        </button>
-        <button
-          type="button"
-          className="nav-button"
-          title={t("Delete")}
-          disabled={selectedCount === 0}
-          onClick={onRequestDelete}
-        >
-          <TrashIcon />
-        </button>
-        <button
-          type="button"
-          className="nav-button"
-          title={t("SortBy")}
-          onClick={(e) => setSortAnchor(sortAnchor ? null : e.currentTarget)}
-        >
-          <SortIcon />
-        </button>
-        <button
-          type="button"
-          className={`nav-button${filterCount > 0 ? " is-active" : ""}`}
-          title={t("Tags")}
-          onClick={(e) => setFilterAnchor(filterAnchor ? null : e.currentTarget)}
-        >
-          <FilterIcon />
-          {filterCount > 0 && <span className="nav-badge">{filterCount}</span>}
-        </button>
-        <button
-          type="button"
-          className="nav-button"
-          title="−"
-          disabled={zoomLevelIndex === 0}
-          onClick={() => useLumina.getState().zoomByWheelDelta(-1)}
-        >
-          <MinusIcon />
-        </button>
-        <button
-          type="button"
-          className="nav-button"
-          title="+"
-          disabled={zoomLevelIndex === CARD_WIDTH_ZOOM_LEVELS.length - 1}
-          onClick={() => useLumina.getState().zoomByWheelDelta(1)}
-        >
-          <PlusIcon />
-        </button>
-      </div>
+        <SortMenuButton />
+        <TagFilterPopover filterCount={filterCount} />
 
-      {sortAnchor && <SortPopover anchor={sortAnchor} onClose={() => setSortAnchor(null)} />}
-      {filterAnchor && (
-        <TagFilterPopover anchor={filterAnchor} onClose={() => setFilterAnchor(null)} />
-      )}
+        <GlassButtonGroup
+          aria-label="Zoom"
+          size="sm"
+          material="clear"
+          tint={clearTint}
+          tempo={glass.tempo}
+        >
+          <GlassButtonGroupItem
+            className="toolbar-glass-item"
+            title="−"
+            aria-label="Zoom out"
+            disabled={zoomLevelIndex === 0}
+            onClick={() => useLumina.getState().zoomByWheelDelta(-1)}
+          >
+            <MinusIcon size={14} />
+          </GlassButtonGroupItem>
+          <GlassButtonGroupItem
+            className="toolbar-glass-item"
+            title="+"
+            aria-label="Zoom in"
+            disabled={zoomLevelIndex === CARD_WIDTH_ZOOM_LEVELS.length - 1}
+            onClick={() => useLumina.getState().zoomByWheelDelta(1)}
+          >
+            <PlusIcon size={14} />
+          </GlassButtonGroupItem>
+        </GlassButtonGroup>
+      </div>
     </div>
   );
 }
 
-function SortPopover({ anchor, onClose }: { anchor: HTMLElement; onClose(): void }) {
+function SortMenuButton() {
   const t = useT();
   const sort = useLumina((s) => s.sort);
   const setSort = useLumina((s) => s.setSort);
+  const glass = useLumina((s) => s.settings.glass);
+
   return (
-    <Popover anchor={anchor} onClose={onClose} align="end">
-      <div className="lg-menu-static">
-        {SORT_FIELDS.map(({ field, labelKey }) => (
-          <button
-            key={field}
-            type="button"
-            className="lg-menu-item"
-            onClick={() => void setSort(field, undefined)}
-          >
-            <span className="lg-menu-icon">{sort.field === field && <CheckIcon />}</span>
-            <span>{t(labelKey)}</span>
-          </button>
-        ))}
-        <div className="lg-menu-separator" />
-        {(["ascending", "descending"] as const).map((direction) => (
-          <button
-            key={direction}
-            type="button"
-            className="lg-menu-item"
-            onClick={() => void setSort(undefined, direction)}
-          >
-            <span className="lg-menu-icon">{sort.direction === direction && <CheckIcon />}</span>
-            <span>{t(direction === "ascending" ? "SortAscending" : "SortDescending")}</span>
-          </button>
-        ))}
-      </div>
-    </Popover>
+    <GlassMenu tempo={glass.tempo}>
+      <GlassMenuTrigger
+        title={t("SortBy")}
+        aria-label={t("SortBy")}
+        className="!h-8 !w-8 !px-0"
+      >
+        <SortIcon size={15} />
+      </GlassMenuTrigger>
+      <GlassMenuContent align="end" className="text-[13px]">
+        <GlassMenuRadioGroup
+          value={sort.field}
+          onValueChange={(value) => void setSort(value as FileSortField, undefined)}
+        >
+          {SORT_FIELDS.map(({ field, labelKey }) => (
+            <GlassMenuRadioItem key={field} value={field} className="!h-8 !text-[13px]">
+              {t(labelKey)}
+            </GlassMenuRadioItem>
+          ))}
+        </GlassMenuRadioGroup>
+        <GlassMenuSeparator />
+        <GlassMenuRadioGroup
+          value={sort.direction}
+          onValueChange={(value) => void setSort(undefined, value as FileSortDirection)}
+        >
+          {(["ascending", "descending"] as const).map((direction) => (
+            <GlassMenuRadioItem key={direction} value={direction} className="!h-8 !text-[13px]">
+              {t(direction === "ascending" ? "SortAscending" : "SortDescending")}
+            </GlassMenuRadioItem>
+          ))}
+        </GlassMenuRadioGroup>
+      </GlassMenuContent>
+    </GlassMenu>
   );
 }
 
-function TagFilterPopover({ anchor, onClose }: { anchor: HTMLElement; onClose(): void }) {
+function TagFilterPopover({ filterCount }: { filterCount: number }) {
   const t = useT();
   const tagGroups = useLumina((s) => s.tagGroups);
   const tagStyles = useLumina((s) => s.tagStyles);
   const selectedIds = useLumina((s) => s.selectedTagFilterIds);
   const toggleTagFilter = useLumina((s) => s.toggleTagFilter);
   const clearTagFilters = useLumina((s) => s.clearTagFilters);
+  const glass = useLumina((s) => s.settings.glass);
   const hasTags = tagGroups.some((g) => g.tags.length > 0);
 
   return (
-    <Popover anchor={anchor} onClose={onClose} align="end">
-      <div className="tag-filter">
-        <div className="tag-filter-header">
-          <span className="tag-filter-heading">{t("Tags")}</span>
-          <button
-            type="button"
-            className="lg-chip tag-filter-clear"
-            disabled={selectedIds.size === 0}
-            onClick={() => void clearTagFilters()}
-          >
-            <CloseIcon size={11} />
-            {t("ClearTagFilters")}
-          </button>
+    <GlassPopover from="top" tempo={glass.tempo}>
+      <GlassPopoverTrigger
+        title={t("Tags")}
+        aria-label={t("Tags")}
+        className={`relative !h-8 !w-8 !px-0${filterCount > 0 ? " toolbar-item-active" : ""}`}
+      >
+        <FilterIcon size={14} />
+        {filterCount > 0 && <span className="nav-badge">{filterCount}</span>}
+      </GlassPopoverTrigger>
+      <GlassPopoverContent over="edge" side="bottom" align="end" className="w-80">
+        <div className="tag-filter">
+          <div className="tag-filter-header">
+            <span className="tag-filter-heading">{t("Tags")}</span>
+            <button
+              type="button"
+              className="lg-chip tag-filter-clear"
+              disabled={selectedIds.size === 0}
+              onClick={() => void clearTagFilters()}
+            >
+              <CloseIcon size={11} />
+              {t("ClearTagFilters")}
+            </button>
+          </div>
+          {!hasTags && <p className="sidebar-empty">{t("TagFilterEmpty")}</p>}
+          {hasTags && (
+            <div className="tag-filter-scroll">
+              {tagGroups.map(
+                (group) =>
+                  group.tags.length > 0 && (
+                    <div key={group.id} className="tag-filter-group">
+                      <span className="tag-filter-title">{group.name}</span>
+                      <div className="tag-chips">
+                        {group.tags.map((tag) => {
+                          const style = tagStyleFor(tagStyles, tag.name);
+                          const active = selectedIds.has(tag.id);
+                          return (
+                            <button
+                              key={tag.id}
+                              type="button"
+                              className={`tag-chip tag-filter-chip${active ? " is-filtered" : ""}`}
+                              style={
+                                {
+                                  "--tag-filter-color": cssColorFor(style.color),
+                                  ...(active
+                                    ? { background: cssColorFor(style.color), color: style.textColor }
+                                    : {}),
+                                } as CSSProperties
+                              }
+                              onClick={() => void toggleTagFilter(tag.id)}
+                            >
+                              {tag.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ),
+              )}
+            </div>
+          )}
         </div>
-        {!hasTags && <p className="sidebar-empty">{t("TagFilterEmpty")}</p>}
-        {tagGroups.map(
-          (group) =>
-            group.tags.length > 0 && (
-              <div key={group.id} className="tag-filter-group">
-                <span className="tag-filter-title">{group.name}</span>
-                <div className="tag-chips">
-                  {group.tags.map((tag) => {
-                    const style = tagStyleFor(tagStyles, tag.name);
-                    const active = selectedIds.has(tag.id);
-                    return (
-                      <button
-                        key={tag.id}
-                        type="button"
-                        className={`tag-chip tag-filter-chip${active ? " is-filtered" : ""}`}
-                        style={
-                          {
-                            "--tag-filter-color": cssColorFor(style.color),
-                            ...(active
-                              ? { background: cssColorFor(style.color), color: style.textColor }
-                              : {}),
-                          } as CSSProperties
-                        }
-                        onClick={() => void toggleTagFilter(tag.id)}
-                      >
-                        {tag.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ),
-        )}
-      </div>
-    </Popover>
+      </GlassPopoverContent>
+    </GlassPopover>
   );
 }
 
@@ -1148,7 +1214,10 @@ function Breadcrumbs() {
   );
 }
 
-function FileCard({
+// Memoized: the grid re-renders on every scroll step and selection change,
+// and only the cards whose own props or subscribed state changed should
+// pay for it. All callbacks passed in are stable.
+const FileCard = memo(function FileCard({
   file,
   isCut,
   isExternalDropTarget,
@@ -1303,7 +1372,7 @@ function FileCard({
         {thumbUrl ? (
           <img src={thumbUrl} alt="" draggable={false} loading="lazy" decoding="async" onError={onThumbError} />
         ) : (
-          <GlyphIcon kind={glyphKindFor(file)} size={40} className="file-glyph" />
+          <GlyphIcon kind={glyphKindFor(file)} size={54} className="file-glyph" />
         )}
         {(file.tags.length > 0 || dropIndex !== null) && (
           <div className="file-tags" ref={chipsRef}>
@@ -1353,7 +1422,7 @@ function FileCard({
       </div>
     </div>
   );
-}
+});
 
 function FileTagChip({ file, name, index }: { file: FileItem; name: string; index: number }) {
   const t = useT();
@@ -1363,8 +1432,8 @@ function FileTagChip({ file, name, index }: { file: FileItem; name: string; inde
   return (
     <span
       data-chip-index={index}
-      className="tag-chip file-tag-chip"
-      style={{ background: cssColorFor(style.color), color: style.textColor }}
+      className="tag-chip tag-chip-tinted file-tag-chip"
+      style={{ "--tag-color": cssColorFor(style.color) } as CSSProperties}
       draggable
       title={name}
       onPointerDown={(e) => e.stopPropagation()}
@@ -1387,7 +1456,8 @@ function FileTagChip({ file, name, index }: { file: FileItem; name: string; inde
         ]);
       }}
     >
-      {name}
+      <span className="tag-chip-dot" aria-hidden="true" />
+      <span className="tag-chip-label">{name}</span>
     </span>
   );
 }

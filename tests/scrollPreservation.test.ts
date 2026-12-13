@@ -32,11 +32,12 @@ test("navigation still clears the grid so stale entries never flash", () => {
 
 test("the explorer reveals the focused card after reloads", () => {
   assert.match(explorer, /const focusedPath = useLumina\(\(s\) => s\.focusedPath\);/);
+  // Revealed by index through the virtual grid: the card may not be
+  // mounted yet, so a DOM lookup would silently miss it.
   assert.match(
     explorer,
-    /\[data-path="\$\{CSS\.escape\(focusedPath\)\}"\]/,
+    /ensureIndexVisible\(useLumina\.getState\(\)\.files\.findIndex\(\(f\) => f\.path === focusedPath\)\);\s*\}, \[focusedPath, ensureIndexVisible\]\);/,
   );
-  assert.match(explorer, /scrollIntoView\(\{ block: "nearest" \}\);\s*\}, \[focusedPath\]\);/);
 });
 
 test("the loading row only renders into an empty grid", () => {
