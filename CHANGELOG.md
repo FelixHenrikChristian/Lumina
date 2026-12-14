@@ -6,8 +6,22 @@ All notable changes to Lumina are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-14
+
+### Added
+
+- WebGL2 liquid-glass UI architecture built with Tailwind CSS v4 and `@ui-sdk`:
+  main workspace chrome, explorer toolbar, filter popovers, context menus,
+  dialogs, sidebar tags, and active filter chips now render as native liquid
+  glass surfaces with unified desktop control sizing and optics defaults.
+- Virtualized file grid and incremental directory listing updates so large
+  folders render and refresh smoothly without resetting scroll state.
+
 ### Changed
 
+- Reorganized the Settings dialog, redesigned the About page, and refined
+  explorer layout, gutters, menus, tabs, and sidebar actions across light and
+  dark themes.
 - Card previews are now real thumbnails. Images and videos are rendered by
   the Windows Shell in background worker processes into bounded JPEGs, cached
   under the app's user-data folder, and served to the grid through a local
@@ -18,6 +32,12 @@ All notable changes to Lumina are documented in this file. The format is based o
   300-photo folder no longer produces any long task; renderer memory after a
   full scroll dropped from roughly 430 MB to 270 MB and the main process from
   800 MB to 125 MB. The cache is pruned to 512 MB shortly after launch.
+
+### Fixed
+
+- Wallpaper image serving now includes CORS headers so custom wallpapers sample
+  cleanly in the WebGL2 liquid-glass renderer, and canvas clipping on native
+  liquid-glass controls has been resolved.
 
 ## [1.2.2] - 2026-09-17
 
@@ -120,7 +140,8 @@ All notable changes to Lumina are documented in this file. The format is based o
 - Updates are downloaded manually from GitHub Releases; automatic updates are not
   included.
 
-[Unreleased]: https://github.com/FelixHenrikChristian/Lumina/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/FelixHenrikChristian/Lumina/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/FelixHenrikChristian/Lumina/compare/v1.2.2...v2.0.0
 [1.2.2]: https://github.com/FelixHenrikChristian/Lumina/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/FelixHenrikChristian/Lumina/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/FelixHenrikChristian/Lumina/compare/v1.1.0...v1.2.0
