@@ -21,7 +21,3 @@ export function dialogGlassOptics(glass: GlassConfig): GlassOptics {
     dispersion: glass.dispersion,
   };
 }
-
-/** Luminous Apple titanium-glass active pill for GlassTabs / GlassLens in dark mode (avoids overly black neutral-700). */
-export const GLASS_TAB_HIGHLIGHT =
-  "bg-[#5a5e68] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(0,0,0,0.24)]";

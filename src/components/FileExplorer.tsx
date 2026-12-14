@@ -42,7 +42,12 @@ import {
   hasTagDrag,
   readTagDrag,
 } from "./tagDrag";
-import { ConfirmDialog, GlassDialog, useOverlay } from "./overlays";
+import {
+  ConfirmDialog,
+  GlassDialog,
+  GlassDialogFooter,
+  useOverlay,
+} from "./overlays";
 import { LiquidGlassButton } from "./LiquidGlassButton";
 import {
   GlassButton,
@@ -808,7 +813,22 @@ function FileOperationProgressDialog({
         : t("FileOperationPreparing", progress.itemCount);
 
   return (
-    <GlassDialog title={title} onDismiss={() => undefined} width={420}>
+    <GlassDialog
+      title={title}
+      onDismiss={() => undefined}
+      width={420}
+      footer={
+        <GlassDialogFooter>
+          <LiquidGlassButton
+            disabled={progress.phase === "cancelling"}
+            onClick={onCancel}
+            autoFocus
+          >
+            {t("Cancel")}
+          </LiquidGlassButton>
+        </GlassDialogFooter>
+      }
+    >
       <div className="file-operation-status" role="status" aria-live="polite">
         <progress
           className="file-operation-progress"
@@ -820,15 +840,6 @@ function FileOperationProgressDialog({
           <span>{details}</span>
           {percent !== null && <strong>{percent}%</strong>}
         </div>
-      </div>
-      <div className="lg-dialog-actions">
-        <LiquidGlassButton
-          disabled={progress.phase === "cancelling"}
-          onClick={onCancel}
-          autoFocus
-        >
-          {t("Cancel")}
-        </LiquidGlassButton>
       </div>
     </GlassDialog>
   );
@@ -852,33 +863,57 @@ function TransferConflictDialog({
     }`;
   if (conflict.sameDirectory) {
     return (
-      <GlassDialog title={t("PasteInterruptedTitle")} onDismiss={onCancel} width={460}>
+      <GlassDialog
+        title={t("PasteInterruptedTitle")}
+        onDismiss={onCancel}
+        width={460}
+        footer={
+          <GlassDialogFooter>
+            <LiquidGlassButton onClick={onCancel}>
+              {t("Cancel")}
+            </LiquidGlassButton>
+            <LiquidGlassButton variant="primary" onClick={() => onAction("skip")} autoFocus>
+              {t("ConflictSkip")}
+            </LiquidGlassButton>
+          </GlassDialogFooter>
+        }
+      >
         <p className="lg-dialog-message">{t("PasteSameFolderMessage", conflict.source.name)}</p>
-        <div className="lg-dialog-actions">
-          <LiquidGlassButton onClick={onCancel}>{t("Cancel")}</LiquidGlassButton>
-          <LiquidGlassButton variant="primary" onClick={() => onAction("skip")} autoFocus>
-            {t("ConflictSkip")}
-          </LiquidGlassButton>
-        </div>
       </GlassDialog>
     );
   }
   return (
-    <GlassDialog title={t("FileConflictTitle")} onDismiss={onCancel} width={520}>
+    <GlassDialog
+      title={t("FileConflictTitle")}
+      onDismiss={onCancel}
+      width={520}
+      footer={
+        <GlassDialogFooter stack={false} className="conflict-dialog-footer">
+          <LiquidGlassButton onClick={onCancel}>
+            {t("Cancel")}
+          </LiquidGlassButton>
+          <LiquidGlassButton onClick={() => onAction("skip")}>
+            {t("ConflictSkip")}
+          </LiquidGlassButton>
+          <LiquidGlassButton onClick={() => onAction("keepBoth")}>
+            {t("ConflictKeepBoth")}
+          </LiquidGlassButton>
+          <LiquidGlassButton
+            variant={move ? "danger" : "primary"}
+            onClick={() => onAction("replace")}
+            autoFocus
+          >
+            {t("ConflictReplace")}
+          </LiquidGlassButton>
+        </GlassDialogFooter>
+      }
+    >
       <p className="lg-dialog-message">{t("FileConflictMessage", conflict.source.name)}</p>
       <div className="file-conflict-details">
         <div><strong>{t("ConflictSource")}</strong><br />{describe(conflict.source)}</div>
         {conflict.destination && (
           <div><strong>{t("ConflictDestination")}</strong><br />{describe(conflict.destination)}</div>
         )}
-      </div>
-      <div className="lg-dialog-actions">
-        <LiquidGlassButton onClick={onCancel}>{t("Cancel")}</LiquidGlassButton>
-        <LiquidGlassButton onClick={() => onAction("skip")}>{t("ConflictSkip")}</LiquidGlassButton>
-        <LiquidGlassButton onClick={() => onAction("keepBoth")}>{t("ConflictKeepBoth")}</LiquidGlassButton>
-        <LiquidGlassButton variant={move ? "danger" : "primary"} onClick={() => onAction("replace")} autoFocus>
-          {t("ConflictReplace")}
-        </LiquidGlassButton>
       </div>
     </GlassDialog>
   );
@@ -931,7 +966,7 @@ function ExplorerToolbar({
     <div className="explorer-toolbar">
       <GlassButtonGroup
         aria-label={t("AppTitle")}
-        size="sm"
+        size="md"
         material="clear"
         tempo={glass.tempo}
       >
@@ -976,7 +1011,7 @@ function ExplorerToolbar({
       <GlassInput
         ref={searchRef}
         type="search"
-        size="sm"
+        size="md"
         material="clear"
         clearable
         clearLabel={t("Cancel")}
@@ -1000,7 +1035,7 @@ function ExplorerToolbar({
       <div className="toolbar-actions">
         <GlassButtonGroup
           aria-label={t("NewFolder")}
-          size="sm"
+          size="md"
           material="clear"
           tempo={glass.tempo}
         >
@@ -1028,7 +1063,7 @@ function ExplorerToolbar({
 
         <GlassButtonGroup
           aria-label="Zoom"
-          size="sm"
+          size="md"
           material="clear"
           tempo={glass.tempo}
         >
@@ -1067,17 +1102,17 @@ function SortMenuButton() {
       <GlassMenuTrigger
         title={t("SortBy")}
         aria-label={t("SortBy")}
-        className="!h-8 !w-8 !px-0"
+        className="!h-10 !w-10 !px-0"
       >
         <SortIcon size={15} />
       </GlassMenuTrigger>
-      <GlassMenuContent align="end" className="text-[13px]">
+      <GlassMenuContent align="end">
         <GlassMenuRadioGroup
           value={sort.field}
           onValueChange={(value) => void setSort(value as FileSortField, undefined)}
         >
           {SORT_FIELDS.map(({ field, labelKey }) => (
-            <GlassMenuRadioItem key={field} value={field} className="!h-8 !text-[13px]">
+            <GlassMenuRadioItem key={field} value={field}>
               {t(labelKey)}
             </GlassMenuRadioItem>
           ))}
@@ -1088,7 +1123,7 @@ function SortMenuButton() {
           onValueChange={(value) => void setSort(undefined, value as FileSortDirection)}
         >
           {(["ascending", "descending"] as const).map((direction) => (
-            <GlassMenuRadioItem key={direction} value={direction} className="!h-8 !text-[13px]">
+            <GlassMenuRadioItem key={direction} value={direction}>
               {t(direction === "ascending" ? "SortAscending" : "SortDescending")}
             </GlassMenuRadioItem>
           ))}
@@ -1113,7 +1148,7 @@ function TagFilterPopover({ filterCount }: { filterCount: number }) {
       <GlassPopoverTrigger
         title={t("Tags")}
         aria-label={t("Tags")}
-        className={`relative !h-8 !w-8 !px-0${filterCount > 0 ? " toolbar-item-active" : ""}`}
+        className={`relative !h-10 !w-10 !px-0${filterCount > 0 ? " toolbar-item-active" : ""}`}
       >
         <FilterIcon size={14} />
         {filterCount > 0 && <span className="nav-badge">{filterCount}</span>}
@@ -1122,15 +1157,14 @@ function TagFilterPopover({ filterCount }: { filterCount: number }) {
         <div className="tag-filter">
           <div className="tag-filter-header">
             <span className="tag-filter-heading">{t("Tags")}</span>
-            <button
-              type="button"
-              className="lg-chip tag-filter-clear"
+            <LiquidGlassButton
+              size="compact"
               disabled={selectedIds.size === 0}
               onClick={() => void clearTagFilters()}
             >
               <CloseIcon size={11} />
               {t("ClearTagFilters")}
-            </button>
+            </LiquidGlassButton>
           </div>
           {!hasTags && <p className="sidebar-empty">{t("TagFilterEmpty")}</p>}
           {hasTags && (
@@ -1343,6 +1377,7 @@ const FileCard = memo(function FileCard({
         isCut ? "is-cut" : "",
         selected ? "is-selected" : "",
         focused ? "is-focused" : "",
+        renaming ? "is-renaming" : "",
         dropIndex !== null || isExternalDropTarget ? "is-drop-target" : "",
       ]
         .filter(Boolean)

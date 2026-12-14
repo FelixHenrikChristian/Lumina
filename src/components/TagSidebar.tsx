@@ -10,7 +10,12 @@ import {
 } from "../core/models";
 import { exportTagLibrary, importTagLibrary } from "../core/tagTransfer";
 import { beginTagDrag, endTagDrag } from "./tagDrag";
-import { ConfirmDialog, GlassDialog, useOverlay } from "./overlays";
+import {
+  ConfirmDialog,
+  GlassDialog,
+  GlassDialogFooter,
+  useOverlay,
+} from "./overlays";
 import { LiquidGlassButton } from "./LiquidGlassButton";
 import { GlassButton } from "./liquid-glass";
 import { GlassInput } from "./liquid-glass/glass-input";
@@ -133,7 +138,7 @@ export function TagSidebar() {
             size="sm"
             pull={glass.pull}
             tempo={glass.tempo}
-            className="!h-7 !w-7 !p-0"
+            className="!w-8 !px-0"
             title={t("AddTagGroup")}
             aria-label={t("AddTagGroup")}
             onClick={() => setGroupDraft("new")}
@@ -334,7 +339,20 @@ function GroupEditDialog({
   };
 
   return (
-    <GlassDialog title={group ? t("EditGroup") : t("AddTagGroup")} onDismiss={onCancel}>
+    <GlassDialog
+      title={group ? t("EditGroup") : t("AddTagGroup")}
+      onDismiss={onCancel}
+      footer={
+        <GlassDialogFooter>
+          <LiquidGlassButton onClick={onCancel}>
+            {t("Cancel")}
+          </LiquidGlassButton>
+          <LiquidGlassButton variant="primary" onClick={commit}>
+            {t("Save")}
+          </LiquidGlassButton>
+        </GlassDialogFooter>
+      }
+    >
       <div className="lg-form" onKeyDown={(e) => e.key === "Enter" && commit()}>
         <label className="lg-field">
           <span>{t("Name")}</span>
@@ -367,14 +385,6 @@ function GroupEditDialog({
           />
         </label>
       </div>
-      <div className="lg-dialog-actions">
-        <LiquidGlassButton onClick={onCancel}>
-          {t("Cancel")}
-        </LiquidGlassButton>
-        <LiquidGlassButton variant="primary" onClick={commit}>
-          {t("Save")}
-        </LiquidGlassButton>
-      </div>
     </GlassDialog>
   );
 }
@@ -406,7 +416,21 @@ function TagEditDialog({
   };
 
   return (
-    <GlassDialog title={draft.tag ? t("EditTag") : t("AddTag")} onDismiss={onCancel} width={360}>
+    <GlassDialog
+      title={draft.tag ? t("EditTag") : t("AddTag")}
+      onDismiss={onCancel}
+      width={360}
+      footer={
+        <GlassDialogFooter>
+          <LiquidGlassButton onClick={onCancel}>
+            {t("Cancel")}
+          </LiquidGlassButton>
+          <LiquidGlassButton variant="primary" onClick={commit}>
+            {t("Save")}
+          </LiquidGlassButton>
+        </GlassDialogFooter>
+      }
+    >
       <div className="lg-form" onKeyDown={(e) => e.key === "Enter" && commit()}>
         <label className="lg-field">
           <span>{t("Name")}</span>
@@ -428,14 +452,6 @@ function TagEditDialog({
             onChange={(e) => setColor(e.currentTarget.value)}
           />
         </label>
-      </div>
-      <div className="lg-dialog-actions">
-        <LiquidGlassButton onClick={onCancel}>
-          {t("Cancel")}
-        </LiquidGlassButton>
-        <LiquidGlassButton variant="primary" onClick={commit}>
-          {t("Save")}
-        </LiquidGlassButton>
       </div>
     </GlassDialog>
   );

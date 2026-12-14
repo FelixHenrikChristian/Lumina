@@ -9,7 +9,11 @@ import {
 import type { ExternalDropDefault, GlassConfig, GlassTempo } from "../core/models";
 import { DEFAULT_GLASS_CONFIG, EXTERNAL_DROP_DEFAULTS } from "../core/models";
 import { isElectron, nativeApi, type AppUpdateState } from "../fs/electronApi";
-import { GlassDialog } from "./overlays";
+import {
+  GlassDialog,
+  GlassDialogFooter,
+} from "./overlays";
+import { LiquidGlassButton } from "./LiquidGlassButton";
 import {
   BackIcon,
   FolderIcon,
@@ -19,8 +23,7 @@ import {
   SettingsIcon,
   TagIcon,
 } from "./icons";
-import { LiquidGlassButton } from "./LiquidGlassButton";
-import { GLASS_TAB_HIGHLIGHT, panelGlassOptics } from "./glassOptics";
+import { panelGlassOptics } from "./glassOptics";
 import {
   GlassButton,
   GlassButtonGroup,
@@ -54,7 +57,19 @@ export function SettingsDialog({
   const [category, setCategory] = useState<SettingsCategory>("appearance");
 
   return (
-    <GlassDialog title={t("Settings")} onDismiss={onDismiss} width={780}>
+    <GlassDialog
+      title={t("Settings")}
+      onDismiss={onDismiss}
+      width={780}
+      scrollable={false}
+      footer={
+        <GlassDialogFooter className="settings-dialog-footer">
+          <LiquidGlassButton variant="primary" onClick={onDismiss}>
+            {t("Close")}
+          </LiquidGlassButton>
+        </GlassDialogFooter>
+      }
+    >
       <div className="settings-layout">
         <div className="settings-nav">
           <GlassTabs
@@ -62,7 +77,6 @@ export function SettingsDialog({
             orientation="vertical"
             size="md"
             className="settings-glass-nav"
-            highlightClassName={GLASS_TAB_HIGHLIGHT}
             value={category}
             onValueChange={setCategory}
             options={CATEGORIES.map(({ key, labelKey, Icon }) => ({
@@ -78,11 +92,6 @@ export function SettingsDialog({
           {category === "glass" && <GlassPane />}
           {category === "about" && <AboutPane updateState={updateState} />}
         </div>
-      </div>
-      <div className="lg-dialog-actions">
-        <LiquidGlassButton variant="primary" onClick={onDismiss}>
-          {t("Close")}
-        </LiquidGlassButton>
       </div>
     </GlassDialog>
   );
@@ -150,12 +159,14 @@ function AppearancePane() {
         </div>
         <div className="settings-action-row">
           <LiquidGlassButton
+            size="compact"
             disabled={!canChooseWallpaper}
             onClick={() => void chooseWallpaper()}
           >
             {t("ChooseBackgroundImage")}
           </LiquidGlassButton>
           <LiquidGlassButton
+            size="compact"
             disabled={!settings.customWallpaper}
             onClick={() => {
               setWallpaperError(null);
@@ -225,6 +236,7 @@ function AboutPane({ updateState }: { updateState: AppUpdateState | null }) {
         <div className="settings-action-row update-actions">
           {canCheck && (
             <LiquidGlassButton
+              size="compact"
               disabled={busy || updateState.status === "downloaded"}
               onClick={() => void run(() => nativeApi().checkForUpdates())}
             >
@@ -234,6 +246,7 @@ function AboutPane({ updateState }: { updateState: AppUpdateState | null }) {
           )}
           {updateState?.status === "available" && updateState.mode === "installed" && (
             <LiquidGlassButton
+              size="compact"
               variant="primary"
               onClick={() => void run(() => nativeApi().downloadUpdate())}
             >
@@ -242,6 +255,7 @@ function AboutPane({ updateState }: { updateState: AppUpdateState | null }) {
           )}
           {updateState?.status === "downloaded" && updateState.mode === "installed" && (
             <LiquidGlassButton
+              size="compact"
               variant="primary"
               onClick={() => void run(() => nativeApi().installUpdate())}
             >
@@ -251,7 +265,10 @@ function AboutPane({ updateState }: { updateState: AppUpdateState | null }) {
           {(updateState === null
             || updateState.mode !== "installed"
             || updateState.status === "error") && isElectron() && (
-            <LiquidGlassButton onClick={() => void run(() => nativeApi().openUpdatePage())}>
+            <LiquidGlassButton
+              size="compact"
+              onClick={() => void run(() => nativeApi().openUpdatePage())}
+            >
               {t("OpenReleasePage")}
             </LiquidGlassButton>
           )}
@@ -377,7 +394,6 @@ function GlassPane() {
   const customWallpaper = useLumina((s) => s.settings.customWallpaper);
   const updateSettings = useLumina((s) => s.updateSettings);
   const [demoTab, setDemoTab] = useState<"locations" | "tags">("locations");
-  const [demoToggle, setDemoToggle] = useState(true);
 
   const update = (patch: Partial<GlassConfig>) =>
     updateSettings({ glass: { ...glass, ...patch } });
@@ -403,34 +419,23 @@ function GlassPane() {
             style={{ borderRadius: `${glass.cornerRadius}px` }}
           >
             <div className="glass-preview-card-inner">
-              <div className="glass-preview-card-head">
-                <div className="glass-preview-title">
-                  <span className="sidebar-brand-mark" />
-                  <span>{t("AppTitle")}</span>
-                </div>
-                <Switch
-                  label=""
-                  theme="dark"
-                  color="#0091ff"
-                  size="sm"
-                  checked={demoToggle}
-                  onChange={setDemoToggle}
-                />
+              <div className="glass-preview-title">
+                <span className="sidebar-brand-mark" />
+                <span>{t("AppTitle")}</span>
               </div>
-              <GlassTabs
-                aria-label={t("GlassPreview")}
-                size="sm"
-                className="sidebar-glass-tabs !mb-0"
-                highlightClassName={GLASS_TAB_HIGHLIGHT}
-                value={demoTab}
-                onValueChange={setDemoTab}
-                options={[
-                  { value: "locations", label: t("Locations"), icon: <FolderIcon size={13} /> },
-                  { value: "tags", label: t("Tags"), icon: <TagIcon size={13} /> },
-                ]}
-              />
+              <p className="glass-preview-subtitle">{t("SettingsGlass")}</p>
             </div>
           </GlassCard>
+
+          <GlassTabs
+            aria-label={t("GlassPreview")}
+            value={demoTab}
+            onValueChange={setDemoTab}
+            options={[
+              { value: "locations", label: t("Locations"), icon: <FolderIcon size={14} /> },
+              { value: "tags", label: t("Tags"), icon: <TagIcon size={14} /> },
+            ]}
+          />
 
           <div className="glass-preview-actions">
             <GlassButtonGroup
@@ -556,8 +561,6 @@ function GlassPane() {
           <span>{t("GlassTempo")}</span>
           <GlassTabs
             aria-label={t("GlassTempo")}
-            size="sm"
-            highlightClassName={GLASS_TAB_HIGHLIGHT}
             value={glass.tempo}
             onValueChange={(tempo) => update({ tempo })}
             options={GLASS_TEMPO_OPTIONS.map(({ value, labelKey }) => ({

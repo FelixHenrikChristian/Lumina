@@ -25,7 +25,7 @@ const VARIANT_CLASSES: Record<LiquidGlassButtonVariant, string> = {
 
 const SIZE_CLASSES: Record<LiquidGlassButtonSize, string> = {
   regular: "",
-  compact: "!h-7 !px-3 !text-xs !font-medium",
+  compact: "!px-3 !text-xs !font-medium",
 };
 
 export const LiquidGlassButton = forwardRef<
@@ -60,7 +60,7 @@ export const LiquidGlassButton = forwardRef<
       ref={ref}
       type={type}
       disabled={disabled}
-      size="sm"
+      size={size === "regular" ? "md" : "sm"}
       material={material}
       pull={disabled ? false : glass.pull}
       tempo={glass.tempo}

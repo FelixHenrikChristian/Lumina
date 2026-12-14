@@ -5,9 +5,8 @@ import { LocationSidebar } from "./components/LocationSidebar";
 import { TagSidebar } from "./components/TagSidebar";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { FileExplorer } from "./components/FileExplorer";
-import { GlassButton, GlassCard, GlassTabs, setGlassTempo } from "./components/liquid-glass";
+import { GlassButton, GlassTabs, setGlassTempo } from "./components/liquid-glass";
 import { GlassToaster } from "./components/liquid-glass/glass-toast";
-import { GLASS_TAB_HIGHLIGHT, panelGlassOptics } from "./components/glassOptics";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -134,11 +133,8 @@ export default function App() {
       />
       <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
         <div className="app-sidebar-frame">
-          <GlassCard
-            className="app-panel-card"
-            tint={glass.tint}
-            blur={glass.blur}
-            optics={panelGlassOptics(glass)}
+          <div
+            className="app-panel-shell"
             style={{ borderRadius: `${glass.cornerRadius}px` }}
           >
             <aside id="app-sidebar" className="app-sidebar" inert={sidebarCollapsed}>
@@ -149,7 +145,7 @@ export default function App() {
                   size="sm"
                   pull={glass.pull}
                   tempo={glass.tempo}
-                  className={`settings-button !h-8 !w-8 !p-0${updateNeedsAttention ? " has-update" : ""}`}
+                  className={`settings-button !w-8 !px-0${updateNeedsAttention ? " has-update" : ""}`}
                   title={settingsLabel}
                   aria-label={settingsLabel}
                   aria-haspopup="dialog"
@@ -160,9 +156,8 @@ export default function App() {
               </div>
               <GlassTabs
                 aria-label={t("AppTitle")}
-                size="sm"
+                size="md"
                 className="sidebar-glass-tabs"
-                highlightClassName={GLASS_TAB_HIGHLIGHT}
                 value={sidebarView}
                 onValueChange={setSidebarView}
                 options={SIDEBAR_TABS.map(({ view, labelKey, Icon }) => ({
@@ -174,7 +169,7 @@ export default function App() {
               {sidebarView === "locations" && <LocationSidebar />}
               {sidebarView === "tags" && <TagSidebar />}
             </aside>
-          </GlassCard>
+          </div>
         </div>
         <button
           type="button"
@@ -190,17 +185,14 @@ export default function App() {
           </span>
         </button>
         <div className="app-main-frame">
-          <GlassCard
-            className="app-panel-card"
-            tint={glass.tint}
-            blur={glass.blur}
-            optics={panelGlassOptics(glass)}
+          <div
+            className="app-panel-shell"
             style={{ borderRadius: `${glass.cornerRadius}px` }}
           >
             <main className="app-main">
               <FileExplorer />
             </main>
-          </GlassCard>
+          </div>
         </div>
       </div>
       {settingsOpen && (

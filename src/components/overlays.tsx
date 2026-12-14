@@ -13,12 +13,12 @@ import { createPortal } from "react-dom";
 import { GlassCard } from "./liquid-glass";
 import {
   GlassDialog as KitGlassDialog,
-  GlassDialogClose,
   GlassDialogContent,
   GlassDialogDescription,
   GlassDialogFooter,
   GlassDialogTitle,
 } from "./liquid-glass/glass-dialog";
+import { LiquidGlassButton } from "./LiquidGlassButton";
 import { SURFACE_CARD } from "./liquid-glass/glass-popup";
 import { dialogGlassOptics } from "./glassOptics";
 import { useLumina } from "../state/store";
@@ -165,16 +165,22 @@ function ContextMenuSurface({
 // Modal dialog powered by official bilalgursen/liquid-glass GlassDialog
 // (Apple spring entrance/exit motion, dim backdrop, Escape / Cmd+. handling).
 
+export { GlassDialogFooter };
+
 export function GlassDialog({
   title,
   onDismiss,
   children,
+  footer,
   width = 420,
+  scrollable = true,
 }: {
   title: string;
   onDismiss(): void;
   children: ReactNode;
+  footer?: ReactNode;
   width?: number;
+  scrollable?: boolean;
 }) {
   const glass = useLumina((s) => s.settings.glass);
 
@@ -186,17 +192,17 @@ export function GlassDialog({
       }}
     >
       <GlassDialogContent
-        tint={glass.tint}
-        blur={glass.blur}
         optics={dialogGlassOptics(glass)}
         className="lg-dialog-pane"
         style={{
           width: `min(${width}px, calc(100vw - 2rem))`,
-          borderRadius: `${Math.max(glass.cornerRadius, 24)}px`,
         }}
       >
         <GlassDialogTitle className="lg-dialog-title">{title}</GlassDialogTitle>
-        <div className="lg-dialog-body">{children}</div>
+        <div className={scrollable ? "lg-dialog-body" : "lg-dialog-body is-static"}>
+          {children}
+        </div>
+        {footer}
       </GlassDialogContent>
     </KitGlassDialog>
   );
@@ -229,25 +235,20 @@ export function ConfirmDialog({
         if (!next) onCancel();
       }}
     >
-      <GlassDialogContent
-        tint={glass.tint}
-        blur={glass.blur}
-        optics={dialogGlassOptics(glass)}
-        style={{ borderRadius: `${Math.max(glass.cornerRadius, 28)}px` }}
-      >
+      <GlassDialogContent optics={dialogGlassOptics(glass)}>
         <GlassDialogTitle>{title}</GlassDialogTitle>
         <GlassDialogDescription>{message}</GlassDialogDescription>
         <GlassDialogFooter>
-          <GlassDialogClose variant="quiet" onClick={onCancel}>
+          <LiquidGlassButton onClick={onCancel}>
             {cancelLabel}
-          </GlassDialogClose>
-          <GlassDialogClose
-            variant={danger ? "destructive" : "solid"}
+          </LiquidGlassButton>
+          <LiquidGlassButton
+            variant={danger ? "danger" : "primary"}
             onClick={onConfirm}
             autoFocus
           >
             {confirmLabel}
-          </GlassDialogClose>
+          </LiquidGlassButton>
         </GlassDialogFooter>
       </GlassDialogContent>
     </KitGlassDialog>

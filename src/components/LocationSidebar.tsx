@@ -4,13 +4,8 @@ import { addDemoLocation, addRealLocation, canAddRealFolder } from "./locationAc
 import { ConfirmDialog, useOverlay } from "./overlays";
 import { FolderIcon, MoreIcon, PlusIcon, TrashIcon, EditIcon } from "./icons";
 import { LiquidGlassButton } from "./LiquidGlassButton";
-import {
-  GlassButton,
-  GlassLayer,
-  GlassLens,
-} from "./liquid-glass";
+import { GlassButton } from "./liquid-glass";
 import { GlassInput } from "./liquid-glass/glass-input";
-import { GLASS_TAB_HIGHLIGHT } from "./glassOptics";
 
 export function LocationSidebar() {
   const t = useT();
@@ -52,7 +47,7 @@ export function LocationSidebar() {
             size="sm"
             pull={glass.pull}
             tempo={glass.tempo}
-            className="!h-7 !w-7 !p-0"
+            className="!w-8 !px-0"
             title={canAddFolder ? t("AddLocation") : t("FsaUnsupported")}
             aria-label={canAddFolder ? t("AddLocation") : t("FsaUnsupported")}
             disabled={!canAddFolder}
@@ -68,12 +63,10 @@ export function LocationSidebar() {
           <p className="sidebar-empty">{t("LocationsEmpty")}</p>
         ) : (
           <div
-            role="radiogroup"
+            role="listbox"
             aria-label={t("Locations")}
-            data-glass-host=""
-            className="location-glass-list"
+            className="location-list"
           >
-            <GlassLens value={selectedId} orientation="vertical" />
             {locations.map((location) => {
               const selected = location.id === selectedId;
               return renamingId === location.id ? (
@@ -87,54 +80,55 @@ export function LocationSidebar() {
                   onCancel={() => setRenamingId(null)}
                 />
               ) : (
-                <div
+                <GlassButton
                   key={location.id}
-                  className={`location-row${selected ? " is-selected" : ""}`}
-                  role="radio"
-                  aria-checked={selected}
-                  tabIndex={0}
-                  onClick={() => void selectLocation(location.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      void selectLocation(location.id);
-                    }
-                  }}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    openMenu(e.clientX, e.clientY, menuFor(location.id));
-                  }}
+                  asChild
+                  size="md"
+                  material={selected ? "tinted" : "clear"}
+                  pull={glass.pull}
+                  tempo={glass.tempo}
+                  className={`location-row !flex !w-full !justify-start !px-3.5${selected ? " bg-[#0091ff] text-white is-selected" : ""}`}
                 >
-                  {selected && (
-                    <span
-                      aria-hidden
-                      data-glass-highlight=""
-                      className={`absolute inset-0 rounded-[14px] ${GLASS_TAB_HIGHLIGHT} [[data-glass-moving]_&]:opacity-0`}
-                    />
-                  )}
-                  <FolderIcon size={15} />
-                  <span className="location-name" title={location.name}>
-                    {location.name}
-                  </span>
-                  {location.kind === "demo" && (
-                    <span data-glass-host="" className="location-glass-pill">
-                      <GlassLayer material="clear" swell={false} pull={false} />
-                      DEMO
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    className="row-more"
-                    title={t("RenameLocation")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      openMenu(rect.left, rect.bottom + 4, menuFor(location.id));
+                  <div
+                    role="option"
+                    aria-selected={selected}
+                    tabIndex={0}
+                    onClick={() => void selectLocation(location.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        void selectLocation(location.id);
+                      }
+                    }}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      openMenu(e.clientX, e.clientY, menuFor(location.id));
                     }}
                   >
-                    <MoreIcon />
-                  </button>
-                </div>
+                    <span className="location-row-inner">
+                      <FolderIcon size={15} />
+                      <span className="location-name" title={location.name}>
+                        {location.name}
+                      </span>
+                      {location.kind === "demo" && (
+                        <span className="location-demo-tag">DEMO</span>
+                      )}
+                      <button
+                        type="button"
+                        className="row-more"
+                        title={t("RenameLocation")}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          openMenu(rect.left, rect.bottom + 4, menuFor(location.id));
+                        }}
+                      >
+                        <MoreIcon />
+                      </button>
+                    </span>
+                  </div>
+                </GlassButton>
               );
             })}
           </div>
