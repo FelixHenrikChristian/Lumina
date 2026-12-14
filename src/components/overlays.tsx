@@ -1,9 +1,9 @@
 import {
+  Fragment,
   createContext,
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,7 +16,8 @@ import {
   DialogContent as UiDialogContent,
   DialogTitle as UiDialogTitle,
 } from "@ui-sdk/react/dialog";
-import { GlassButton, GlassCard } from "./liquid-glass";
+import { Menu as UiMenu } from "@ui-sdk/react/menu";
+import { GlassButton } from "./liquid-glass";
 import {
   GlassDialog as KitGlassDialog,
   GlassDialogContent,
@@ -24,16 +25,24 @@ import {
   GlassDialogFooter,
   GlassDialogTitle,
 } from "./liquid-glass/glass-dialog";
+import {
+  GlassMenuContent,
+  GlassMenuItem,
+  GlassMenuSeparator,
+} from "./liquid-glass/glass-menu";
 import { CloseIcon } from "./icons";
 import { LiquidGlassButton } from "./LiquidGlassButton";
-import { SURFACE_CARD } from "./liquid-glass/glass-popup";
+import {
+  GlassPopupAnchor,
+  GlassPopupContext,
+  useGlassPopup,
+} from "./liquid-glass/glass-popup";
 import { dialogGlassOptics } from "./glassOptics";
 import { useLumina, useT } from "../state/store";
 
 // ---------------------------------------------------------------------------
-// Context menu: one open surface at a time, closed on outside pointer-down,
-// Escape, scroll, or resize. Rendered on official SURFACE_CARD WebGL2 glass
-// with Apple spring entrance motion and per-item press lighting.
+// Context menu: one open surface at a time, powered by @ui-sdk/react/menu +
+// official GlassMenu WebGL2 `opening: 'grow'` motion anchored at the cursor.
 
 export interface MenuEntry {
   key: string;
@@ -46,9 +55,11 @@ export interface MenuEntry {
 }
 
 interface OpenMenu {
+  id: number;
   x: number;
   y: number;
   entries: MenuEntry[];
+  open: boolean;
 }
 
 interface OverlayApi {
@@ -64,34 +75,18 @@ export function useOverlay(): OverlayApi {
   return api;
 }
 
+const CONTEXT_ANCHOR_SIZE = 10;
+
 export function OverlayProvider({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState<OpenMenu | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
+  const nextIdRef = useRef(0);
 
-  const closeMenu = useCallback(() => setMenu(null), []);
-  const openMenu = useCallback((x: number, y: number, entries: MenuEntry[]) => {
-    setMenu({ x, y, entries });
+  const closeMenu = useCallback(() => {
+    setMenu((current) => (current ? { ...current, open: false } : null));
   }, []);
-
-  useEffect(() => {
-    if (!menu) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) closeMenu();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeMenu();
-    };
-    window.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("keydown", onKeyDown, true);
-    window.addEventListener("resize", closeMenu);
-    window.addEventListener("wheel", closeMenu, true);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("keydown", onKeyDown, true);
-      window.removeEventListener("resize", closeMenu);
-      window.removeEventListener("wheel", closeMenu, true);
-    };
-  }, [menu, closeMenu]);
+  const openMenu = useCallback((x: number, y: number, entries: MenuEntry[]) => {
+    setMenu({ id: ++nextIdRef.current, x, y, entries, open: true });
+  }, []);
 
   // Stable context value: every FileCard consumes it, and a fresh object per
   // render would re-render all mounted cards whenever a menu opens or closes.
@@ -100,71 +95,108 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
   return (
     <OverlayContext.Provider value={api}>
       {children}
-      {menu &&
-        createPortal(
-          <ContextMenuSurface ref={menuRef} menu={menu} onClose={closeMenu} />,
-          document.body,
-        )}
+      {menu && (
+        <ContextMenuSession
+          key={menu.id}
+          menu={menu}
+          onRequestClose={closeMenu}
+          onExited={() => {
+            setMenu((current) => (current?.id === menu.id ? null : current));
+          }}
+        />
+      )}
     </OverlayContext.Provider>
   );
 }
 
-function ContextMenuSurface({
-  ref,
+function ContextMenuSession({
   menu,
-  onClose,
+  onRequestClose,
+  onExited,
 }: {
-  ref: React.RefObject<HTMLDivElement | null>;
   menu: OpenMenu;
-  onClose(): void;
+  onRequestClose(): void;
+  onExited(): void;
 }) {
-  const [pos, setPos] = useState({ x: menu.x, y: menu.y });
+  const tempo = useLumina((s) => s.settings.glass.tempo);
+  const popup = useGlassPopup({ opening: "grow", tempo });
+  const anchorPoint = useMemo(() => ({ x: menu.x, y: menu.y }), [menu.x, menu.y]);
 
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const { innerWidth, innerHeight } = window;
-    const rect = el.getBoundingClientRect();
-    setPos({
-      x: Math.max(8, Math.min(menu.x, innerWidth - rect.width - 8)),
-      y: Math.max(8, Math.min(menu.y, innerHeight - rect.height - 8)),
-    });
-  }, [menu, ref]);
+  const anchorLeft = Math.max(
+    2,
+    Math.min(menu.x - CONTEXT_ANCHOR_SIZE / 2, window.innerWidth - CONTEXT_ANCHOR_SIZE - 2),
+  );
+  const anchorTop = Math.max(
+    2,
+    Math.min(menu.y - CONTEXT_ANCHOR_SIZE / 2, window.innerHeight - CONTEXT_ANCHOR_SIZE - 2),
+  );
 
-  return (
-    <div
-      ref={ref}
-      className="lg-menu-shell"
-      role="menu"
-      style={{ left: pos.x, top: pos.y }}
+  useEffect(() => {
+    if (!menu.open) return;
+    window.addEventListener("resize", onRequestClose);
+    window.addEventListener("wheel", onRequestClose, true);
+    return () => {
+      window.removeEventListener("resize", onRequestClose);
+      window.removeEventListener("wheel", onRequestClose, true);
+    };
+  }, [menu.open, onRequestClose]);
+
+  useEffect(() => {
+    if (menu.open) return;
+    // Safety fallback in case exit animation completion is skipped (e.g. hidden tab).
+    const timer = window.setTimeout(onExited, 900);
+    return () => window.clearTimeout(timer);
+  }, [menu.open, onExited]);
+
+  return createPortal(
+    <UiMenu
+      open={menu.open}
+      modal={false}
+      onOpenChange={(next) => {
+        if (!next) onRequestClose();
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) onExited();
+      }}
     >
-      <GlassCard
-        {...SURFACE_CARD}
-        className="lg-menu-card"
-      >
-        <div className="lg-menu-body">
+      <GlassPopupContext.Provider value={popup}>
+        <div
+          data-glass-host=""
+          aria-hidden="true"
+          className="lg-context-anchor"
+          style={{ left: anchorLeft, top: anchorTop }}
+        >
+          <GlassPopupAnchor popup={popup} />
+        </div>
+        <GlassMenuContent
+          anchor={anchorPoint}
+          side="bottom"
+          align="start"
+          sideOffset={6}
+          collisionPadding={8}
+          finalFocus="none"
+          className="text-[13px]"
+        >
           {menu.entries.map((entry) => (
-            <div key={entry.key} className="lg-menu-item-wrap">
-              {entry.separatorAbove && <div className="lg-menu-separator" />}
-              <button
-                type="button"
-                role="menuitem"
-                data-glass-pick=""
-                className={`lg-menu-item${entry.danger ? " is-danger" : ""}`}
+            <Fragment key={entry.key}>
+              {entry.separatorAbove && <GlassMenuSeparator />}
+              <GlassMenuItem
                 disabled={entry.disabled}
-                onClick={() => {
-                  onClose();
+                destructive={entry.danger}
+                className="!h-9 !text-[13px]"
+                onSelect={() => {
                   entry.onSelect();
                 }}
               >
-                {entry.icon && <span className="lg-menu-icon">{entry.icon}</span>}
+                {entry.icon}
                 <span>{entry.label}</span>
-              </button>
-            </div>
+              </GlassMenuItem>
+            </Fragment>
           ))}
-        </div>
-      </GlassCard>
-    </div>
+        </GlassMenuContent>
+      </GlassPopupContext.Provider>
+    </UiMenu>,
+    document.body,
   );
 }
 

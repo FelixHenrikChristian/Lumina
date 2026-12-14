@@ -6,6 +6,13 @@ import { FolderIcon, MoreIcon, PlusIcon, TrashIcon, EditIcon } from "./icons";
 import { LiquidGlassButton } from "./LiquidGlassButton";
 import { GlassButton } from "./liquid-glass";
 import { GlassInput } from "./liquid-glass/glass-input";
+import {
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuItem,
+  GlassMenuSeparator,
+  GlassMenuTrigger,
+} from "./liquid-glass/glass-menu";
 
 export function LocationSidebar() {
   const t = useT();
@@ -34,6 +41,7 @@ export function LocationSidebar() {
       label: t("RemoveLocation"),
       icon: <TrashIcon />,
       danger: true,
+      separatorAbove: true,
       onSelect: () => removeLocation(id),
     },
   ];
@@ -105,56 +113,75 @@ export function LocationSidebar() {
                   onCancel={() => setRenamingId(null)}
                 />
               ) : (
-                <GlassButton
-                  key={location.id}
-                  asChild
-                  size="sm"
-                  material={selected ? "tinted" : "clear"}
-                  pull={glass.pull}
-                  tempo={glass.tempo}
-                  className={`location-row !h-9 !flex !w-full !justify-start !px-3.5${selected ? " bg-[#0091ff] text-white is-selected" : ""}`}
-                >
-                  <div
-                    role="option"
-                    aria-selected={selected}
-                    tabIndex={0}
-                    onClick={() => void selectLocation(location.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        void selectLocation(location.id);
-                      }
-                    }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      openMenu(e.clientX, e.clientY, menuFor(location.id));
-                    }}
+                <div key={location.id} className="location-item">
+                  <GlassButton
+                    asChild
+                    size="sm"
+                    material={selected ? "tinted" : "clear"}
+                    pull={glass.pull}
+                    tempo={glass.tempo}
+                    className={`location-row !h-9 !flex !w-full !justify-start !pl-3.5 !pr-9${selected ? " bg-[#0091ff] text-white is-selected" : ""}`}
                   >
-                    <span className="location-row-inner">
-                      <FolderIcon size={15} className="location-icon" />
-                      <span className="location-name" title={location.name}>
-                        {location.name}
+                    <div
+                      role="option"
+                      aria-selected={selected}
+                      tabIndex={0}
+                      onClick={() => void selectLocation(location.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          void selectLocation(location.id);
+                        }
+                      }}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        openMenu(e.clientX, e.clientY, menuFor(location.id));
+                      }}
+                    >
+                      <span className="location-row-inner">
+                        <FolderIcon size={15} className="location-icon" />
+                        <span className="location-name" title={location.name}>
+                          {location.name}
+                        </span>
+                        {location.kind === "demo" && (
+                          <span className="location-demo-tag">DEMO</span>
+                        )}
                       </span>
-                      {location.kind === "demo" && (
-                        <span className="location-demo-tag">DEMO</span>
-                      )}
-                      <button
-                        type="button"
-                        className="row-more"
-                        title={t("MoreActions")}
-                        aria-label={t("MoreActions")}
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          openMenu(rect.left, rect.bottom + 4, menuFor(location.id));
-                        }}
+                    </div>
+                  </GlassButton>
+                  <GlassMenu tempo={glass.tempo}>
+                    <GlassMenuTrigger
+                      title={t("MoreActions")}
+                      aria-label={t("MoreActions")}
+                      className="row-more-trigger location-item-more !h-6 !w-6 !px-0"
+                    >
+                      <MoreIcon size={14} />
+                    </GlassMenuTrigger>
+                    <GlassMenuContent
+                      align="end"
+                      sideOffset={6}
+                      finalFocus="none"
+                      className="text-[13px]"
+                    >
+                      <GlassMenuItem
+                        className="!h-9 !text-[13px]"
+                        onSelect={() => setRenamingId(location.id)}
                       >
-                        <MoreIcon size={14} />
-                      </button>
-                    </span>
-                  </div>
-                </GlassButton>
+                        <EditIcon />
+                        <span>{t("RenameLocation")}</span>
+                      </GlassMenuItem>
+                      <GlassMenuSeparator />
+                      <GlassMenuItem
+                        destructive
+                        className="!h-9 !text-[13px]"
+                        onSelect={() => removeLocation(location.id)}
+                      >
+                        <TrashIcon />
+                        <span>{t("RemoveLocation")}</span>
+                      </GlassMenuItem>
+                    </GlassMenuContent>
+                  </GlassMenu>
+                </div>
               );
             })}
           </div>

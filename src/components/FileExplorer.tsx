@@ -66,6 +66,8 @@ import { GlassInput } from "./liquid-glass/glass-input";
 import {
   GlassMenu,
   GlassMenuContent,
+  GlassMenuGroup,
+  GlassMenuLabel,
   GlassMenuRadioGroup,
   GlassMenuRadioItem,
   GlassMenuSeparator,
@@ -1153,27 +1155,33 @@ function SortMenuButton() {
         <SortIcon size={15} />
       </GlassMenuTrigger>
       <GlassMenuContent align="end" className="text-[13px]">
-        <GlassMenuRadioGroup
-          value={sort.field}
-          onValueChange={(value) => void setSort(value as FileSortField, undefined)}
-        >
-          {SORT_FIELDS.map(({ field, labelKey }) => (
-            <GlassMenuRadioItem key={field} value={field} className="!h-9 !text-[13px]">
-              {t(labelKey)}
-            </GlassMenuRadioItem>
-          ))}
-        </GlassMenuRadioGroup>
+        <GlassMenuGroup>
+          <GlassMenuLabel>{t("SortByHeading")}</GlassMenuLabel>
+          <GlassMenuRadioGroup
+            value={sort.field}
+            onValueChange={(value) => void setSort(value as FileSortField, undefined)}
+          >
+            {SORT_FIELDS.map(({ field, labelKey }) => (
+              <GlassMenuRadioItem key={field} value={field} className="!h-9 !text-[13px]">
+                {t(labelKey)}
+              </GlassMenuRadioItem>
+            ))}
+          </GlassMenuRadioGroup>
+        </GlassMenuGroup>
         <GlassMenuSeparator />
-        <GlassMenuRadioGroup
-          value={sort.direction}
-          onValueChange={(value) => void setSort(undefined, value as FileSortDirection)}
-        >
-          {(["ascending", "descending"] as const).map((direction) => (
-            <GlassMenuRadioItem key={direction} value={direction} className="!h-9 !text-[13px]">
-              {t(direction === "ascending" ? "SortAscending" : "SortDescending")}
-            </GlassMenuRadioItem>
-          ))}
-        </GlassMenuRadioGroup>
+        <GlassMenuGroup>
+          <GlassMenuLabel>{t("SortOrderHeading")}</GlassMenuLabel>
+          <GlassMenuRadioGroup
+            value={sort.direction}
+            onValueChange={(value) => void setSort(undefined, value as FileSortDirection)}
+          >
+            {(["ascending", "descending"] as const).map((direction) => (
+              <GlassMenuRadioItem key={direction} value={direction} className="!h-9 !text-[13px]">
+                {t(direction === "ascending" ? "SortAscending" : "SortDescending")}
+              </GlassMenuRadioItem>
+            ))}
+          </GlassMenuRadioGroup>
+        </GlassMenuGroup>
       </GlassMenuContent>
     </GlassMenu>
   );

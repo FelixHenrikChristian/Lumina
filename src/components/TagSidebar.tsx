@@ -20,6 +20,13 @@ import { LiquidGlassButton } from "./LiquidGlassButton";
 import { GlassTagChip } from "./GlassTagChip";
 import { GlassButton } from "./liquid-glass";
 import { GlassInput } from "./liquid-glass/glass-input";
+import {
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuItem,
+  GlassMenuSeparator,
+  GlassMenuTrigger,
+} from "./liquid-glass/glass-menu";
 import { toast } from "./liquid-glass/glass-toast";
 import {
   ChevronDownIcon,
@@ -114,6 +121,7 @@ export function TagSidebar() {
       label: t("DeleteTag"),
       icon: <TrashIcon />,
       danger: true,
+      separatorAbove: true,
       onSelect: () => deleteTag(group.id, tag.id),
     },
   ];
@@ -214,19 +222,40 @@ export function TagSidebar() {
                   {group.name}
                 </span>
                 <span className="tag-group-count">{group.tags.length}</span>
-                <button
-                  type="button"
-                  className="row-more"
-                  title={t("MoreActions")}
-                  aria-label={t("MoreActions")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    openMenu(rect.left, rect.bottom + 4, groupMenu(group));
-                  }}
-                >
-                  <MoreIcon size={14} />
-                </button>
+                <GlassMenu tempo={glass.tempo}>
+                  <GlassMenuTrigger
+                    title={t("MoreActions")}
+                    aria-label={t("MoreActions")}
+                    className="row-more-trigger !h-6 !w-6 !px-0"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <MoreIcon size={14} />
+                  </GlassMenuTrigger>
+                  <GlassMenuContent
+                    align="end"
+                    sideOffset={6}
+                    finalFocus="none"
+                    className="text-[13px]"
+                  >
+                    <GlassMenuItem
+                      className="!h-9 !text-[13px]"
+                      onSelect={() => setGroupDraft(group)}
+                    >
+                      <EditIcon />
+                      <span>{t("EditGroup")}</span>
+                    </GlassMenuItem>
+                    <GlassMenuSeparator />
+                    <GlassMenuItem
+                      destructive
+                      className="!h-9 !text-[13px]"
+                      onSelect={() => deleteGroup(group.id)}
+                    >
+                      <TrashIcon />
+                      <span>{t("DeleteGroup")}</span>
+                    </GlassMenuItem>
+                  </GlassMenuContent>
+                </GlassMenu>
               </div>
               {!isCollapsed && (
                 <div className="tag-chips">
