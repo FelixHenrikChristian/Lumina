@@ -83,11 +83,11 @@ export function LocationSidebar() {
                 <GlassButton
                   key={location.id}
                   asChild
-                  size="md"
+                  size="sm"
                   material={selected ? "tinted" : "clear"}
                   pull={glass.pull}
                   tempo={glass.tempo}
-                  className={`location-row !flex !w-full !justify-start !px-3.5${selected ? " bg-[#0091ff] text-white is-selected" : ""}`}
+                  className={`location-row !h-9 !flex !w-full !justify-start !px-3.5${selected ? " bg-[#0091ff] text-white is-selected" : ""}`}
                 >
                   <div
                     role="option"

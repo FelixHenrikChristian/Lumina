@@ -24,7 +24,7 @@ const VARIANT_CLASSES: Record<LiquidGlassButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<LiquidGlassButtonSize, string> = {
-  regular: "",
+  regular: "!h-9 !px-4 !text-[13px]",
   compact: "!px-3 !text-xs !font-medium",
 };
 

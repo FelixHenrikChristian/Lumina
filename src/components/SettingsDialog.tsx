@@ -131,7 +131,9 @@ function AppearancePane() {
   return (
     <div className="settings-dialog-body">
       <section className="settings-section settings-card">
-        <div className="settings-select-wrap">
+        <h3>{t("SettingsAppearance")}</h3>
+        <div className="settings-row is-static">
+          <span>{t("Language")}</span>
           <GlassSelect
             label={t("Language")}
             value={settings.language}
@@ -144,7 +146,7 @@ function AppearancePane() {
               { value: LANGUAGE_ENGLISH, label: t("LanguageEnglish") },
               { value: LANGUAGE_CHINESE, label: t("LanguageChinese") },
             ]}
-            className="!w-full max-w-[300px]"
+            className="settings-glass-select"
           />
         </div>
       </section>
@@ -356,7 +358,8 @@ function BehaviorPane() {
         </div>
       </section>
       <section className="settings-section settings-card">
-        <div className="settings-select-wrap">
+        <div className="settings-row is-static">
+          <span>{t("ExternalDropDefault")}</span>
           <GlassSelect
             label={t("ExternalDropDefault")}
             value={settings.externalDropDefault}
@@ -368,7 +371,7 @@ function BehaviorPane() {
               value,
               label: t(EXTERNAL_DROP_LABELS[value]),
             }))}
-            className="!w-full max-w-[300px]"
+            className="settings-glass-select"
           />
         </div>
         <p className="settings-note">{t("ExternalDropModifiersNote")}</p>
@@ -429,11 +432,12 @@ function GlassPane() {
 
           <GlassTabs
             aria-label={t("GlassPreview")}
+            size="sm"
             value={demoTab}
             onValueChange={setDemoTab}
             options={[
-              { value: "locations", label: t("Locations"), icon: <FolderIcon size={14} /> },
-              { value: "tags", label: t("Tags"), icon: <TagIcon size={14} /> },
+              { value: "locations", label: t("Locations"), icon: <FolderIcon size={13} /> },
+              { value: "tags", label: t("Tags"), icon: <TagIcon size={13} /> },
             ]}
           />
 
@@ -561,6 +565,7 @@ function GlassPane() {
           <span>{t("GlassTempo")}</span>
           <GlassTabs
             aria-label={t("GlassTempo")}
+            size="sm"
             value={glass.tempo}
             onValueChange={(tempo) => update({ tempo })}
             options={GLASS_TEMPO_OPTIONS.map(({ value, labelKey }) => ({

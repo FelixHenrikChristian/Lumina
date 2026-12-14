@@ -659,12 +659,12 @@ export function FileExplorer() {
           <GlassButton
             size="sm"
             pull={false}
-            className="!h-6 !w-6 !p-0 ml-auto"
+            className="!h-7 !w-7 !px-0 ml-auto"
             title={t("Cancel")}
             aria-label={t("Cancel")}
             onClick={() => useLumina.setState({ errorMessage: null })}
           >
-            <CloseIcon size={12} />
+            <CloseIcon size={13} />
           </GlassButton>
         </div>
       )}
@@ -971,7 +971,7 @@ function ExplorerToolbar({
         tempo={glass.tempo}
       >
         <GlassButtonGroupItem
-          className="toolbar-glass-item"
+          className="toolbar-glass-item !px-2.5"
           title={t("Back")}
           aria-label={t("Back")}
           disabled={backStack.length === 0}
@@ -980,7 +980,7 @@ function ExplorerToolbar({
           <BackIcon size={15} />
         </GlassButtonGroupItem>
         <GlassButtonGroupItem
-          className="toolbar-glass-item"
+          className="toolbar-glass-item !px-2.5"
           title={t("Forward")}
           aria-label={t("Forward")}
           disabled={forwardStack.length === 0}
@@ -989,7 +989,7 @@ function ExplorerToolbar({
           <ForwardIcon size={15} />
         </GlassButtonGroupItem>
         <GlassButtonGroupItem
-          className="toolbar-glass-item"
+          className="toolbar-glass-item !px-2.5"
           title={t("UpOneLevel")}
           aria-label={t("UpOneLevel")}
           disabled={!canGoUp}
@@ -999,12 +999,12 @@ function ExplorerToolbar({
         </GlassButtonGroupItem>
         <GlassButtonGroupSeparator />
         <GlassButtonGroupItem
-          className="toolbar-glass-item"
+          className="toolbar-glass-item !px-2.5"
           title={t("Refresh")}
           aria-label={t("Refresh")}
           onClick={() => void useLumina.getState().refresh()}
         >
-          <RefreshIcon size={14} />
+          <RefreshIcon size={15} />
         </GlassButtonGroupItem>
       </GlassButtonGroup>
 
@@ -1015,7 +1015,7 @@ function ExplorerToolbar({
         material="clear"
         clearable
         clearLabel={t("Cancel")}
-        start={<SearchIcon size={14} />}
+        start={<SearchIcon size={15} />}
         placeholder={searchScopeName ? t("SearchInFolder", searchScopeName) : t("Search")}
         aria-label={searchScopeName ? t("SearchInFolder", searchScopeName) : t("Search")}
         value={searchQuery}
@@ -1040,7 +1040,7 @@ function ExplorerToolbar({
           tempo={glass.tempo}
         >
           <GlassButtonGroupItem
-            className="toolbar-glass-item"
+            className="toolbar-glass-item !px-2.5"
             title={t("NewFolder")}
             aria-label={t("NewFolder")}
             onClick={() => void useLumina.getState().createFolder()}
@@ -1048,13 +1048,13 @@ function ExplorerToolbar({
             <PlusIcon size={15} />
           </GlassButtonGroupItem>
           <GlassButtonGroupItem
-            className="toolbar-glass-item"
+            className="toolbar-glass-item !px-2.5"
             title={t("Delete")}
             aria-label={t("Delete")}
             disabled={selectedCount === 0}
             onClick={onRequestDelete}
           >
-            <TrashIcon size={14} />
+            <TrashIcon size={15} />
           </GlassButtonGroupItem>
         </GlassButtonGroup>
 
@@ -1068,22 +1068,22 @@ function ExplorerToolbar({
           tempo={glass.tempo}
         >
           <GlassButtonGroupItem
-            className="toolbar-glass-item"
+            className="toolbar-glass-item !px-2.5"
             title="−"
             aria-label="Zoom out"
             disabled={zoomLevelIndex === 0}
             onClick={() => useLumina.getState().zoomByWheelDelta(-1)}
           >
-            <MinusIcon size={14} />
+            <MinusIcon size={15} />
           </GlassButtonGroupItem>
           <GlassButtonGroupItem
-            className="toolbar-glass-item"
+            className="toolbar-glass-item !px-2.5"
             title="+"
             aria-label="Zoom in"
             disabled={zoomLevelIndex === CARD_WIDTH_ZOOM_LEVELS.length - 1}
             onClick={() => useLumina.getState().zoomByWheelDelta(1)}
           >
-            <PlusIcon size={14} />
+            <PlusIcon size={15} />
           </GlassButtonGroupItem>
         </GlassButtonGroup>
       </div>
@@ -1106,13 +1106,13 @@ function SortMenuButton() {
       >
         <SortIcon size={15} />
       </GlassMenuTrigger>
-      <GlassMenuContent align="end">
+      <GlassMenuContent align="end" className="text-[13px]">
         <GlassMenuRadioGroup
           value={sort.field}
           onValueChange={(value) => void setSort(value as FileSortField, undefined)}
         >
           {SORT_FIELDS.map(({ field, labelKey }) => (
-            <GlassMenuRadioItem key={field} value={field}>
+            <GlassMenuRadioItem key={field} value={field} className="!h-9 !text-[13px]">
               {t(labelKey)}
             </GlassMenuRadioItem>
           ))}
@@ -1123,7 +1123,7 @@ function SortMenuButton() {
           onValueChange={(value) => void setSort(undefined, value as FileSortDirection)}
         >
           {(["ascending", "descending"] as const).map((direction) => (
-            <GlassMenuRadioItem key={direction} value={direction}>
+            <GlassMenuRadioItem key={direction} value={direction} className="!h-9 !text-[13px]">
               {t(direction === "ascending" ? "SortAscending" : "SortDescending")}
             </GlassMenuRadioItem>
           ))}
@@ -1150,7 +1150,7 @@ function TagFilterPopover({ filterCount }: { filterCount: number }) {
         aria-label={t("Tags")}
         className={`relative !h-10 !w-10 !px-0${filterCount > 0 ? " toolbar-item-active" : ""}`}
       >
-        <FilterIcon size={14} />
+        <FilterIcon size={15} />
         {filterCount > 0 && <span className="nav-badge">{filterCount}</span>}
       </GlassPopoverTrigger>
       <GlassPopoverContent over="edge" side="bottom" align="end" className="w-80">
