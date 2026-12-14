@@ -123,6 +123,12 @@ export default function App() {
     : updateNeedsAttention
       ? t("UpdateAvailableTitle", appUpdate?.availableVersion ?? "")
       : t("Settings");
+  const shellStyle = {
+    "--lumina-panel-radius": `${glass.cornerRadius}px`,
+    "--lumina-panel-tint": (0.14 + glass.tint * 0.46).toFixed(3),
+    "--lumina-panel-blur": `${glass.blur}px`,
+    "--lumina-panel-saturation": `${Math.round(glass.saturation * 100)}%`,
+  } as CSSProperties;
 
   return (
     <OverlayProvider>
@@ -131,16 +137,20 @@ export default function App() {
         style={wallpaperStyle}
         aria-hidden="true"
       />
-      <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+      <div
+        className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}
+        style={shellStyle}
+      >
         <div className="app-sidebar-frame">
-          <div
-            className="app-panel-shell"
-            style={{ borderRadius: `${glass.cornerRadius}px` }}
-          >
+          <div className="app-panel-shell">
             <aside id="app-sidebar" className="app-sidebar" inert={sidebarCollapsed}>
               <div className="sidebar-brand">
-                <span className="sidebar-brand-mark" />
-                {t("AppTitle")}
+                <img
+                  src={`${import.meta.env.BASE_URL}favicon.png`}
+                  alt=""
+                  className="sidebar-brand-icon"
+                />
+                <span className="sidebar-brand-title">{t("AppTitle")}</span>
                 <GlassButton
                   size="sm"
                   pull={glass.pull}
@@ -185,10 +195,7 @@ export default function App() {
           </span>
         </button>
         <div className="app-main-frame">
-          <div
-            className="app-panel-shell"
-            style={{ borderRadius: `${glass.cornerRadius}px` }}
-          >
+          <div className="app-panel-shell">
             <main className="app-main">
               <FileExplorer />
             </main>
@@ -198,6 +205,7 @@ export default function App() {
       {settingsOpen && (
         <SettingsDialog
           updateState={appUpdate}
+          initialCategory={updateNeedsAttention ? "about" : "appearance"}
           onDismiss={() => setSettingsOpen(false)}
         />
       )}

@@ -41,7 +41,12 @@ export function LocationSidebar() {
   return (
     <div className="sidebar-pane">
       <header className="sidebar-header">
-        <h2>{t("Locations")}</h2>
+        <div className="sidebar-header-title">
+          <h2>{t("Locations")}</h2>
+          {locations.length > 0 && (
+            <span className="sidebar-count">{locations.length}</span>
+          )}
+        </div>
         <div className="sidebar-actions">
           <GlassButton
             size="sm"
@@ -60,7 +65,27 @@ export function LocationSidebar() {
 
       <div className="sidebar-scroll">
         {locations.length === 0 ? (
-          <p className="sidebar-empty">{t("LocationsEmpty")}</p>
+          <div className="sidebar-empty-card">
+            <div className="sidebar-empty-icon">
+              <FolderIcon size={18} />
+            </div>
+            <p className="sidebar-empty">{t("LocationsEmpty")}</p>
+            <div className="sidebar-empty-actions">
+              {canAddFolder && (
+                <LiquidGlassButton
+                  size="compact"
+                  variant="primary"
+                  onClick={() => void addRealLocation()}
+                >
+                  <PlusIcon size={12} />
+                  {t("AddLocation")}
+                </LiquidGlassButton>
+              )}
+              <LiquidGlassButton size="compact" onClick={addDemoLocation}>
+                {t("AddDemoLocation")}
+              </LiquidGlassButton>
+            </div>
+          </div>
         ) : (
           <div
             role="listbox"
@@ -106,7 +131,7 @@ export function LocationSidebar() {
                     }}
                   >
                     <span className="location-row-inner">
-                      <FolderIcon size={15} />
+                      <FolderIcon size={15} className="location-icon" />
                       <span className="location-name" title={location.name}>
                         {location.name}
                       </span>
@@ -116,7 +141,8 @@ export function LocationSidebar() {
                       <button
                         type="button"
                         className="row-more"
-                        title={t("RenameLocation")}
+                        title={t("MoreActions")}
+                        aria-label={t("MoreActions")}
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -124,7 +150,7 @@ export function LocationSidebar() {
                           openMenu(rect.left, rect.bottom + 4, menuFor(location.id));
                         }}
                       >
-                        <MoreIcon />
+                        <MoreIcon size={14} />
                       </button>
                     </span>
                   </div>
@@ -146,7 +172,7 @@ export function LocationSidebar() {
         {locations.length > 0 && (
           <LiquidGlassButton
             size="compact"
-            className="sidebar-clear-btn"
+            className="sidebar-clear-btn ml-auto"
             onClick={() => setConfirmClear(true)}
           >
             <TrashIcon size={12} />

@@ -28,8 +28,22 @@ import {
   ImportIcon,
   MoreIcon,
   PlusIcon,
+  TagIcon,
   TrashIcon,
 } from "./icons";
+
+const TAG_COLOR_PRESETS = [
+  "#38bdf8",
+  "#3b82f6",
+  "#6366f1",
+  "#a855f7",
+  "#ec4899",
+  "#f43f5e",
+  "#f97316",
+  "#eab308",
+  "#10b981",
+  "#14b8a6",
+] as const;
 
 /** Coerces stored colors (6- or 9-digit hex) into the #rrggbb form <input type=color> needs. */
 function colorInputValue(hex: string | null | undefined): string {
@@ -132,7 +146,12 @@ export function TagSidebar() {
   return (
     <div className="sidebar-pane">
       <header className="sidebar-header">
-        <h2>{t("Tags")}</h2>
+        <div className="sidebar-header-title">
+          <h2>{t("Tags")}</h2>
+          {tagGroups.length > 0 && (
+            <span className="sidebar-count">{tagGroups.length}</span>
+          )}
+        </div>
         <div className="sidebar-actions">
           <GlassButton
             size="sm"
@@ -150,9 +169,22 @@ export function TagSidebar() {
 
       <div className="sidebar-scroll">
         {tagGroups.length === 0 && (
-          <div className="sidebar-empty">
-            <p>{t("TagsEmpty")}</p>
+          <div className="sidebar-empty-card">
+            <div className="sidebar-empty-icon">
+              <TagIcon size={18} />
+            </div>
+            <p className="sidebar-empty">{t("TagsEmpty")}</p>
             <p className="sidebar-empty-hint">{t("TagsEmptyHint")}</p>
+            <div className="sidebar-empty-actions">
+              <LiquidGlassButton
+                size="compact"
+                variant="primary"
+                onClick={() => setGroupDraft("new")}
+              >
+                <PlusIcon size={12} />
+                {t("AddTagGroup")}
+              </LiquidGlassButton>
+            </div>
           </div>
         )}
         {tagGroups.map((group) => {
@@ -184,14 +216,15 @@ export function TagSidebar() {
                 <button
                   type="button"
                   className="row-more"
-                  title={t("EditGroup")}
+                  title={t("MoreActions")}
+                  aria-label={t("MoreActions")}
                   onClick={(e) => {
                     e.stopPropagation();
                     const rect = e.currentTarget.getBoundingClientRect();
                     openMenu(rect.left, rect.bottom + 4, groupMenu(group));
                   }}
                 >
-                  <MoreIcon />
+                  <MoreIcon size={14} />
                 </button>
               </div>
               {!isCollapsed && (
@@ -238,25 +271,27 @@ export function TagSidebar() {
       </div>
 
       <footer className="sidebar-footer">
-        <LiquidGlassButton
-          size="compact"
-          onClick={exportLibrary}
-          disabled={tagGroups.length === 0}
-        >
-          <ExportIcon size={12} />
-          {t("ExportTags")}
-        </LiquidGlassButton>
-        <LiquidGlassButton
-          size="compact"
-          onClick={() => importInputRef.current?.click()}
-        >
-          <ImportIcon size={12} />
-          {t("ImportTags")}
-        </LiquidGlassButton>
+        <div className="sidebar-footer-group">
+          <LiquidGlassButton
+            size="compact"
+            onClick={exportLibrary}
+            disabled={tagGroups.length === 0}
+          >
+            <ExportIcon size={12} />
+            {t("ExportTags")}
+          </LiquidGlassButton>
+          <LiquidGlassButton
+            size="compact"
+            onClick={() => importInputRef.current?.click()}
+          >
+            <ImportIcon size={12} />
+            {t("ImportTags")}
+          </LiquidGlassButton>
+        </div>
         {tagGroups.length > 0 && (
           <LiquidGlassButton
             size="compact"
-            className="sidebar-clear-btn"
+            className="sidebar-clear-btn ml-auto"
             onClick={() => setConfirmClear(true)}
           >
             <TrashIcon size={12} />
@@ -313,6 +348,51 @@ export function TagSidebar() {
   );
 }
 
+function ColorPickerField({
+  color,
+  onChange,
+}: {
+  color: string;
+  onChange(color: string): void;
+}) {
+  const t = useT();
+  const normalized = color.toLowerCase();
+
+  return (
+    <div className="lg-field">
+      <span>{t("Color")}</span>
+      <div className="color-picker-wrap">
+        <div className="color-swatch-row" role="radiogroup" aria-label={t("ColorPresets")}>
+          {TAG_COLOR_PRESETS.map((preset) => {
+            const active = normalized === preset.toLowerCase();
+            return (
+              <button
+                key={preset}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                aria-label={preset}
+                className={`color-swatch${active ? " is-selected" : ""}`}
+                style={{ "--swatch-color": preset } as CSSProperties}
+                onClick={() => onChange(preset)}
+              />
+            );
+          })}
+        </div>
+        <label className="color-custom-trigger" title={t("CustomColor")}>
+          <input
+            className="lg-color"
+            type="color"
+            value={color}
+            onChange={(e) => onChange(e.currentTarget.value)}
+          />
+          <span className="color-hex-code">{color.toUpperCase()}</span>
+        </label>
+      </div>
+    </div>
+  );
+}
+
 function GroupEditDialog({
   group,
   onSave,
@@ -354,6 +434,16 @@ function GroupEditDialog({
       }
     >
       <div className="lg-form" onKeyDown={(e) => e.key === "Enter" && commit()}>
+        <div className="tag-dialog-preview">
+          <span className="tag-dialog-preview-label">{t("TagPreview")}</span>
+          <span
+            className="tag-chip tag-chip-tinted"
+            style={{ "--tag-color": color } as CSSProperties}
+          >
+            <span className="tag-chip-dot" aria-hidden="true" />
+            <span className="tag-chip-label">{name.trim() || t("UntitledGroup")}</span>
+          </span>
+        </div>
         <label className="lg-field">
           <span>{t("Name")}</span>
           <GlassInput
@@ -365,15 +455,7 @@ function GroupEditDialog({
             onValueChange={setName}
           />
         </label>
-        <label className="lg-field">
-          <span>{t("Color")}</span>
-          <input
-            className="lg-color"
-            type="color"
-            value={color}
-            onChange={(e) => setColor(e.currentTarget.value)}
-          />
-        </label>
+        <ColorPickerField color={color} onChange={setColor} />
         <label className="lg-field">
           <span>{t("Description")}</span>
           <GlassInput
@@ -402,6 +484,8 @@ function TagEditDialog({
   const [name, setName] = useState(draft.tag?.name ?? "");
   const [color, setColor] = useState(colorInputValue(draft.tag?.color ?? draft.defaultColor));
 
+  const cleanedPreview = name.trim().replace(/[\s\]]+/g, "-") || t("UntitledTag");
+
   const commit = () => {
     // Tag names live inside the filename bracket group: spaces separate
     // tags and "]" closes the group, so both are stripped.
@@ -419,7 +503,7 @@ function TagEditDialog({
     <GlassDialog
       title={draft.tag ? t("EditTag") : t("AddTag")}
       onDismiss={onCancel}
-      width={360}
+      width={380}
       footer={
         <GlassDialogFooter>
           <LiquidGlassButton onClick={onCancel}>
@@ -432,6 +516,16 @@ function TagEditDialog({
       }
     >
       <div className="lg-form" onKeyDown={(e) => e.key === "Enter" && commit()}>
+        <div className="tag-dialog-preview">
+          <span className="tag-dialog-preview-label">{t("TagPreview")}</span>
+          <span
+            className="tag-chip tag-chip-tinted"
+            style={{ "--tag-color": color } as CSSProperties}
+          >
+            <span className="tag-chip-dot" aria-hidden="true" />
+            <span className="tag-chip-label">{cleanedPreview}</span>
+          </span>
+        </div>
         <label className="lg-field">
           <span>{t("Name")}</span>
           <GlassInput
@@ -443,15 +537,7 @@ function TagEditDialog({
             onValueChange={setName}
           />
         </label>
-        <label className="lg-field">
-          <span>{t("Color")}</span>
-          <input
-            className="lg-color"
-            type="color"
-            value={color}
-            onChange={(e) => setColor(e.currentTarget.value)}
-          />
-        </label>
+        <ColorPickerField color={color} onChange={setColor} />
       </div>
     </GlassDialog>
   );

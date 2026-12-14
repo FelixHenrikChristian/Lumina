@@ -32,6 +32,11 @@ import {
   nativeApi,
   type NativeFileOperationProgress,
 } from "../fs/electronApi";
+import {
+  addDemoLocation,
+  addRealLocation,
+  canAddRealFolder,
+} from "./locationActions";
 import { searchResultParentPath } from "./searchResultNavigation";
 import { useLazyThumbnail } from "./useThumbnail";
 import { useVirtualGrid } from "./useVirtualGrid";
@@ -123,6 +128,9 @@ export function FileExplorer() {
   const isNativeLocation = useLumina(
     (s) => s.locations.find((l) => l.id === s.selectedLocationId)?.kind === "native",
   );
+  const locationsCount = useLumina((s) => s.locations.length);
+  const sort = useLumina((s) => s.sort);
+  const canAddFolder = canAddRealFolder();
   const cardWidth = CARD_WIDTH_ZOOM_LEVELS[zoomLevelIndex];
 
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -637,21 +645,44 @@ export function FileExplorer() {
     return (
       <div className="explorer">
         <div className="explorer-empty">
-          <GlyphIcon kind="folder" size={44} className="explorer-empty-icon" />
+          <div className="explorer-empty-badge">
+            <GlyphIcon kind="folder" size={44} className="explorer-empty-icon" />
+          </div>
           <h3>{t("NoLocationSelected")}</h3>
           <p>{t("NoLocationHint")}</p>
+          {locationsCount === 0 && (
+            <div className="explorer-empty-actions">
+              {canAddFolder && (
+                <LiquidGlassButton
+                  size="compact"
+                  variant="primary"
+                  onClick={() => void addRealLocation()}
+                >
+                  <PlusIcon size={12} />
+                  {t("AddLocation")}
+                </LiquidGlassButton>
+              )}
+              <LiquidGlassButton size="compact" onClick={addDemoLocation}>
+                {t("AddDemoLocation")}
+              </LiquidGlassButton>
+            </div>
+          )}
         </div>
       </div>
     );
   }
 
+  const currentSortLabelKey =
+    SORT_FIELDS.find((entry) => entry.field === sort.field)?.labelKey ?? "SortName";
+
   return (
     <div className="explorer">
       <ExplorerToolbar
         searchRef={searchRef}
-        onRequestDelete={() => requestDelete(false)}
+        onRequestDelete={requestDeleteToTrash}
       />
       <Breadcrumbs />
+      <ActiveTagFilters />
 
       {errorMessage && (
         <div className="explorer-error" role="alert">
@@ -709,7 +740,9 @@ export function FileExplorer() {
         )}
         {!isBusy && files.length === 0 && !errorMessage && (
           <div className="explorer-empty">
-            <GlyphIcon kind="folder" size={44} className="explorer-empty-icon" />
+            <div className="explorer-empty-badge">
+              <GlyphIcon kind="folder" size={44} className="explorer-empty-icon" />
+            </div>
             <h3>{t("EmptyFolder")}</h3>
             <p>{t("EmptyFolderHint")}</p>
           </div>
@@ -727,6 +760,9 @@ export function FileExplorer() {
         {selectedCount > 0 && (
           <StatusCount template={t("SelectedCount", "\u0000")} value={selectedCount} />
         )}
+        <span className="explorer-status-meta">
+          {t(currentSortLabelKey)} {sort.direction === "ascending" ? "↑" : "↓"}
+        </span>
       </footer>
 
       {confirmDelete && (
@@ -910,9 +946,15 @@ function TransferConflictDialog({
     >
       <p className="lg-dialog-message">{t("FileConflictMessage", conflict.source.name)}</p>
       <div className="file-conflict-details">
-        <div><strong>{t("ConflictSource")}</strong><br />{describe(conflict.source)}</div>
+        <div className="file-conflict-card">
+          <span className="file-conflict-label">{t("ConflictSource")}</span>
+          <span className="file-conflict-meta">{describe(conflict.source)}</span>
+        </div>
         {conflict.destination && (
-          <div><strong>{t("ConflictDestination")}</strong><br />{describe(conflict.destination)}</div>
+          <div className="file-conflict-card">
+            <span className="file-conflict-label">{t("ConflictDestination")}</span>
+            <span className="file-conflict-meta">{describe(conflict.destination)}</span>
+          </div>
         )}
       </div>
     </GlassDialog>
@@ -1062,15 +1104,15 @@ function ExplorerToolbar({
         <TagFilterPopover filterCount={filterCount} />
 
         <GlassButtonGroup
-          aria-label="Zoom"
+          aria-label={t("Zoom")}
           size="md"
           material="clear"
           tempo={glass.tempo}
         >
           <GlassButtonGroupItem
             className="toolbar-glass-item !px-2.5"
-            title="−"
-            aria-label="Zoom out"
+            title={t("ZoomOut")}
+            aria-label={t("ZoomOut")}
             disabled={zoomLevelIndex === 0}
             onClick={() => useLumina.getState().zoomByWheelDelta(-1)}
           >
@@ -1078,8 +1120,8 @@ function ExplorerToolbar({
           </GlassButtonGroupItem>
           <GlassButtonGroupItem
             className="toolbar-glass-item !px-2.5"
-            title="+"
-            aria-label="Zoom in"
+            title={t("ZoomIn")}
+            aria-label={t("ZoomIn")}
             disabled={zoomLevelIndex === CARD_WIDTH_ZOOM_LEVELS.length - 1}
             onClick={() => useLumina.getState().zoomByWheelDelta(1)}
           >
@@ -1096,12 +1138,15 @@ function SortMenuButton() {
   const sort = useLumina((s) => s.sort);
   const setSort = useLumina((s) => s.setSort);
   const glass = useLumina((s) => s.settings.glass);
+  const currentSortLabelKey =
+    SORT_FIELDS.find((entry) => entry.field === sort.field)?.labelKey ?? "SortName";
+  const sortTitle = `${t("SortBy")}: ${t(currentSortLabelKey)} (${t(sort.direction === "ascending" ? "SortAscending" : "SortDescending")})`;
 
   return (
     <GlassMenu tempo={glass.tempo}>
       <GlassMenuTrigger
-        title={t("SortBy")}
-        aria-label={t("SortBy")}
+        title={sortTitle}
+        aria-label={sortTitle}
         className="!h-10 !w-10 !px-0"
       >
         <SortIcon size={15} />
@@ -1228,19 +1273,86 @@ function Breadcrumbs() {
   if (segments.length === 0) return null;
   return (
     <nav className="breadcrumbs" aria-label="breadcrumbs">
-      {segments.map((segment, index) => (
-        <span key={segment.path} className="breadcrumb-item-wrap">
-          {index > 0 && <ChevronRightIcon size={12} className="breadcrumb-sep" />}
-          <button
-            type="button"
-            className={`breadcrumb-item${index === segments.length - 1 ? " is-current" : ""}`}
-            onClick={() => void useLumina.getState().openDirectory(segment.path)}
-          >
-            {segment.name}
-          </button>
-        </span>
-      ))}
+      {segments.map((segment, index) => {
+        const isCurrent = index === segments.length - 1;
+        return (
+          <span key={segment.path} className="breadcrumb-item-wrap">
+            {index > 0 && <ChevronRightIcon size={12} className="breadcrumb-sep" />}
+            {isCurrent ? (
+              <span className="breadcrumb-item is-current" aria-current="page">
+                {segment.name}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="breadcrumb-item"
+                onClick={() => void useLumina.getState().openDirectory(segment.path)}
+              >
+                {segment.name}
+              </button>
+            )}
+          </span>
+        );
+      })}
     </nav>
+  );
+}
+
+function ActiveTagFilters() {
+  const t = useT();
+  const tagGroups = useLumina((s) => s.tagGroups);
+  const tagStyles = useLumina((s) => s.tagStyles);
+  const selectedIds = useLumina((s) => s.selectedTagFilterIds);
+  const toggleTagFilter = useLumina((s) => s.toggleTagFilter);
+  const clearTagFilters = useLumina((s) => s.clearTagFilters);
+
+  const activeTags = useMemo(() => {
+    if (selectedIds.size === 0) return [];
+    const list: { id: string; name: string }[] = [];
+    for (const group of tagGroups) {
+      for (const tag of group.tags) {
+        if (selectedIds.has(tag.id)) list.push({ id: tag.id, name: tag.name });
+      }
+    }
+    return list;
+  }, [tagGroups, selectedIds]);
+
+  if (activeTags.length === 0) return null;
+
+  return (
+    <div className="active-filters-bar" role="region" aria-label={t("ActiveFilters")}>
+      <span className="active-filters-label">
+        <FilterIcon size={11} />
+        {t("ActiveFilters")}
+      </span>
+      <div className="active-filters-chips">
+        {activeTags.map((tag) => {
+          const style = tagStyleFor(tagStyles, tag.name);
+          return (
+            <button
+              key={tag.id}
+              type="button"
+              className="tag-chip tag-chip-tinted active-filter-chip"
+              style={{ "--tag-color": cssColorFor(style.color) } as CSSProperties}
+              title={t("RemoveFilter", tag.name)}
+              aria-label={t("RemoveFilter", tag.name)}
+              onClick={() => void toggleTagFilter(tag.id)}
+            >
+              <span className="tag-chip-dot" aria-hidden="true" />
+              <span className="tag-chip-label">{tag.name}</span>
+              <CloseIcon size={10} className="active-filter-remove" />
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        className="active-filters-clear"
+        onClick={() => void clearTagFilters()}
+      >
+        {t("ClearTagFilters")}
+      </button>
+    </div>
   );
 }
 
@@ -1399,7 +1511,7 @@ const FileCard = memo(function FileCard({
       }}
       onDrop={onDrop}
     >
-      <div className="file-preview" ref={thumbRef}>
+      <div className={`file-preview${file.tags.length > 0 || dropIndex !== null ? " has-tags" : ""}`} ref={thumbRef}>
         {thumbUrl ? (
           <img src={thumbUrl} alt="" draggable={false} loading="lazy" decoding="async" onError={onThumbError} />
         ) : (
