@@ -114,6 +114,7 @@ function createThumbnailService({ cacheDirectory, spawnWorker, workerCount = 2, 
   function startWorker() {
     const child = spawnWorker();
     const worker = { child, ready: false, busy: null, buffer: "" };
+    child.stdin?.on?.("error", () => undefined);
     child.stdout.setEncoding("utf8");
     child.stderr?.resume?.();
     child.stdout.on("data", (chunk) => {
@@ -238,6 +239,7 @@ function createThumbnailService({ cacheDirectory, spawnWorker, workerCount = 2, 
       await raced;
       return output;
     }
+    if (stopped) throw new Error("Thumbnail service stopped.");
     if (workers.length === 0) start();
     const generation = generate(name, nativePath, output, signal).finally(() => inFlight.delete(name));
     inFlight.set(name, generation);
@@ -247,6 +249,7 @@ function createThumbnailService({ cacheDirectory, spawnWorker, workerCount = 2, 
 
   async function generate(name, nativePath, output, signal) {
     await ensureCacheDirectory();
+    if (stopped) throw new Error("Thumbnail service stopped.");
     await new Promise((resolve, reject) => {
       const job = { key: name, source: nativePath, output, resolve, reject, aborted: false };
       if (signal) {

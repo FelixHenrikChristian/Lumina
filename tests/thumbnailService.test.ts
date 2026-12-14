@@ -167,3 +167,21 @@ test("an aborted request is dropped while queued and a crashed worker is replace
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("stopping the service rejects pending requests cleanly instead of hanging", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "lumina-thumb-stop-"));
+  const service = createThumbnailService({
+    cacheDirectory: join(dir, "cache"),
+    workerCount: 1,
+    spawnWorker: () => fakeWorker({ delayMs: 50 }),
+  });
+  try {
+    const pending = service.thumbnailPathFor("C:\\P\\slow.jpg", "v");
+    service.stop();
+    await assert.rejects(pending, /stopped/);
+    await assert.rejects(service.thumbnailPathFor("C:\\P\\after.jpg", "v"), /stopped/);
+  } finally {
+    service.stop();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

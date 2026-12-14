@@ -201,6 +201,7 @@ async function runWindowsFileOperation(event, request, session = null) {
 
   // The payload goes over stdin so long multi-file selections can't overflow
   // the ~32k Windows command-line limit.
+  child.stdin.on("error", () => undefined);
   child.stdin.write(`${payload}\n`, "utf8", () => child.stdin.end());
 
   return new Promise((resolve, reject) => {
@@ -355,6 +356,7 @@ function startClipboardWorker() {
   worker.clipboardReady = new Promise((resolve) => {
     worker.resolveClipboardReady = resolve;
   });
+  worker.stdin.on("error", () => undefined);
   worker.stdout.setEncoding("utf8");
   worker.stderr.resume();
   worker.stdout.on("data", (chunk) => {
@@ -765,7 +767,13 @@ function registerThumbnailProtocol() {
     if (!thumbnailService) return new Response(null, { status: 503 });
     try {
       const cached = await thumbnailService.thumbnailPathFor(nativePath, version, request.signal);
-      return new Response(nodeFs.createReadStream(cached), {
+      // Read the bounded JPEG into a Buffer instead of passing a Node
+      // ReadStream directly to `new Response(...)`: undici wraps async
+      // iterables via `ReadableStreamFrom`, whose microtask `controller.close()`
+      // throws an uncaught ERR_INVALID_STATE when Chromium cancels in-flight
+      // thumbnail requests on window close or rapid scrolling.
+      const bytes = await fs.readFile(cached, { signal: request.signal });
+      return new Response(bytes, {
         headers: {
           "Content-Type": "image/jpeg",
           "Cache-Control": "private, max-age=31536000, immutable",

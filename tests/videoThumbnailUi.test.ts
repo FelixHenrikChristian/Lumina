@@ -27,7 +27,8 @@ test("the thumbnail protocol is privileged, path-checked, and off the main threa
   assert.match(main, /scheme: THUMBNAIL_PROTOCOL,\s*privileges: \{[^}]*stream: true/);
   assert.match(main, /protocol\.handle\(THUMBNAIL_PROTOCOL/);
   assert.match(main, /nativePath = assertAllowed\(nativePath\)/);
-  assert.match(main, /createReadStream\(cached\)/);
+  assert.match(main, /fs\.readFile\(cached,\s*\{\s*signal:\s*request\.signal\s*\}\)/);
+  assert.doesNotMatch(main, /new Response\([^)]*createReadStream/);
   // Generation runs in PowerShell workers, not nativeImage on the main process.
   assert.doesNotMatch(main, /nativeImage/);
   assert.match(main, /thumbnail-worker\.ps1/);
