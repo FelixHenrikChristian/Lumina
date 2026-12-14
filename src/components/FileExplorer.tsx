@@ -54,6 +54,7 @@ import {
   useOverlay,
 } from "./overlays";
 import { LiquidGlassButton } from "./LiquidGlassButton";
+import { GlassTagChip } from "./GlassTagChip";
 import {
   GlassButton,
   GlassButtonGroup,
@@ -1329,29 +1330,27 @@ function ActiveTagFilters() {
         {activeTags.map((tag) => {
           const style = tagStyleFor(tagStyles, tag.name);
           return (
-            <button
+            <GlassTagChip
               key={tag.id}
-              type="button"
-              className="tag-chip tag-chip-tinted active-filter-chip"
-              style={{ "--tag-color": cssColorFor(style.color) } as CSSProperties}
+              color={cssColorFor(style.color)}
+              label={tag.name}
+              className="active-filter-chip"
               title={t("RemoveFilter", tag.name)}
               aria-label={t("RemoveFilter", tag.name)}
+              trailing={<CloseIcon size={10} className="active-filter-remove" />}
               onClick={() => void toggleTagFilter(tag.id)}
-            >
-              <span className="tag-chip-dot" aria-hidden="true" />
-              <span className="tag-chip-label">{tag.name}</span>
-              <CloseIcon size={10} className="active-filter-remove" />
-            </button>
+            />
           );
         })}
       </div>
-      <button
-        type="button"
-        className="active-filters-clear"
+      <LiquidGlassButton
+        size="compact"
+        className="active-filters-clear-btn !h-[26px] !px-2.5 !text-[11.5px]"
         onClick={() => void clearTagFilters()}
       >
+        <CloseIcon size={10} />
         {t("ClearTagFilters")}
-      </button>
+      </LiquidGlassButton>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
   useOverlay,
 } from "./overlays";
 import { LiquidGlassButton } from "./LiquidGlassButton";
+import { GlassTagChip } from "./GlassTagChip";
 import { GlassButton } from "./liquid-glass";
 import { GlassInput } from "./liquid-glass/glass-input";
 import { toast } from "./liquid-glass/glass-toast";
@@ -232,13 +233,10 @@ export function TagSidebar() {
                   {group.tags.map((tag) => {
                     const style = tagStyleFor(tagStyles, tag.name);
                     return (
-                      <button
+                      <GlassTagChip
                         key={tag.id}
-                        type="button"
-                        className="tag-chip tag-chip-tinted"
-                        style={{
-                          "--tag-color": cssColorFor(style.color),
-                        } as CSSProperties}
+                        color={cssColorFor(style.color)}
+                        label={tag.name}
                         draggable
                         title={tag.name}
                         onContextMenu={(e) => {
@@ -247,22 +245,22 @@ export function TagSidebar() {
                         }}
                         onDragStart={(e) => beginTagDrag(e.dataTransfer, { name: tag.name })}
                         onDragEnd={endTagDrag}
-                      >
-                        <span className="tag-chip-dot" aria-hidden="true" />
-                        <span className="tag-chip-label">{tag.name}</span>
-                      </button>
+                      />
                     );
                   })}
-                  <button
-                    type="button"
-                    className="tag-chip tag-chip-add"
+                  <GlassButton
+                    size="sm"
+                    pull={false}
+                    tempo={glass.tempo}
+                    className="tag-chip-add-glass !h-[24px] !min-w-[28px] !px-2"
                     title={t("AddTag")}
+                    aria-label={t("AddTag")}
                     onClick={() =>
                       setTagDraft({ groupId: group.id, tag: null, defaultColor: group.defaultColor })
                     }
                   >
                     <PlusIcon size={11} />
-                  </button>
+                  </GlassButton>
                 </div>
               )}
             </section>
@@ -436,13 +434,12 @@ function GroupEditDialog({
       <div className="lg-form" onKeyDown={(e) => e.key === "Enter" && commit()}>
         <div className="tag-dialog-preview">
           <span className="tag-dialog-preview-label">{t("TagPreview")}</span>
-          <span
-            className="tag-chip tag-chip-tinted"
-            style={{ "--tag-color": color } as CSSProperties}
-          >
-            <span className="tag-chip-dot" aria-hidden="true" />
-            <span className="tag-chip-label">{name.trim() || t("UntitledGroup")}</span>
-          </span>
+          <GlassTagChip
+            as="span"
+            color={color}
+            label={name.trim() || t("UntitledGroup")}
+            interactive={false}
+          />
         </div>
         <label className="lg-field">
           <span>{t("Name")}</span>
@@ -518,13 +515,12 @@ function TagEditDialog({
       <div className="lg-form" onKeyDown={(e) => e.key === "Enter" && commit()}>
         <div className="tag-dialog-preview">
           <span className="tag-dialog-preview-label">{t("TagPreview")}</span>
-          <span
-            className="tag-chip tag-chip-tinted"
-            style={{ "--tag-color": color } as CSSProperties}
-          >
-            <span className="tag-chip-dot" aria-hidden="true" />
-            <span className="tag-chip-label">{cleanedPreview}</span>
-          </span>
+          <GlassTagChip
+            as="span"
+            color={color}
+            label={cleanedPreview}
+            interactive={false}
+          />
         </div>
         <label className="lg-field">
           <span>{t("Name")}</span>

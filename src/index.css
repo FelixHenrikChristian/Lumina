@@ -627,8 +627,60 @@ body {
 .tag-chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 6px 14px 20px;
+}
+
+.glass-tag-chip {
+  --tag-color: #5ac8fa;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tag-color) 56%, rgba(255, 255, 255, 0.2));
+  background: color-mix(in srgb, var(--tag-color) 36%, rgba(22, 26, 38, 0.88));
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 16px;
+  font-family: inherit;
+  cursor: pointer;
+  user-select: none;
+  overflow: visible;
+  outline: none;
+}
+
+.glass-tag-chip:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lg-accent) 70%, transparent);
+}
+
+.glass-tag-chip[draggable="true"] {
+  cursor: grab;
+}
+
+.glass-tag-chip[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.glass-tag-chip-inner {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  padding: 4px 6px 12px 20px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tag-chip-add-glass {
+  color: var(--lg-text-dim);
+}
+
+.tag-chip-add-glass:hover {
+  color: var(--lg-text);
 }
 
 .tag-chip {
@@ -1182,10 +1234,10 @@ body {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 8px;
+  gap: 8px 10px;
   margin: 0 16px 10px;
-  padding: 6px 10px;
-  border-radius: 12px;
+  padding: 7px 12px;
+  border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.035);
 }
@@ -1203,42 +1255,30 @@ body {
 .active-filters-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  align-items: center;
+  gap: 7px;
   flex: 1;
   min-width: 0;
 }
 
 .active-filter-chip {
-  padding: 2px 8px;
-  font-size: 11px;
+  height: 24px;
+  padding: 0 9px;
+  font-size: 11.5px;
 }
 
 .active-filter-remove {
-  opacity: 0.65;
+  opacity: 0.7;
   margin-left: 1px;
+  flex: none;
 }
 
 .active-filter-chip:hover .active-filter-remove {
   opacity: 1;
 }
 
-.active-filters-clear {
-  border: none;
-  background: transparent;
-  color: var(--lg-text-dim);
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 500;
-  padding: 3px 8px;
-  border-radius: 999px;
-  cursor: pointer;
+.active-filters-clear-btn {
   flex: none;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-
-.active-filters-clear:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--lg-text);
 }
 
 .explorer-error {
