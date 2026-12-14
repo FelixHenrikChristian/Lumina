@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 // Must match .file-grid in index.css.
-export const GRID_GAP = 12;
+export const GRID_GAP = 14;
 export const GRID_PADDING_TOP = 6;
-export const GRID_PADDING_X = 28; // 14px each side
+export const GRID_PADDING_X = 32; // 16px each side
 /** Rows rendered beyond the viewport on each side so scrolling never shows a gap. */
 export const OVERSCAN_ROWS = 2;
 

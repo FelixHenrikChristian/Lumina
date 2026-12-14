@@ -8,10 +8,10 @@ const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
 const overlays = readFileSync(new URL("../src/components/overlays.tsx", import.meta.url), "utf8");
 
 test("column count matches Chromium's auto-fill for the card track", () => {
-  // 1266px window − 28px padding: five 240px cards need 5*240 + 4*12 = 1248.
-  assert.equal(gridColumnsFor(1238, 240), 5);
-  assert.equal(gridColumnsFor(1248, 240), 5);
-  assert.equal(gridColumnsFor(1247, 240), 4);
+  // Five 240px cards with 14px gap need 5*240 + 4*14 = 1256.
+  assert.equal(gridColumnsFor(1256, 240), 5);
+  assert.equal(gridColumnsFor(1255, 240), 4);
+  assert.equal(gridColumnsFor(1238, 240), 4);
   // Narrower than one card: the track shrinks to 100%, still one column.
   assert.equal(gridColumnsFor(150, 240), 1);
   assert.equal(gridColumnsFor(0, 240), 1);
