@@ -23,19 +23,23 @@
   [data-glass-host],
   [data-glass-host] button,
   [data-glass-host] input,
-  [data-glass-popup] button {
+  [data-glass-popup] button,
+  .lg-sheet-pane button,
+  .lg-sheet-pane input {
     font: inherit;
     margin: 0;
   }
   button[data-glass-host],
   [data-glass-host] button,
-  [data-glass-popup] button {
+  [data-glass-popup] button,
+  .lg-sheet-pane button {
     appearance: none;
     background: transparent;
     border: 0;
     color: inherit;
   }
-  [data-glass-host] input {
+  [data-glass-host] input,
+  .lg-sheet-pane input {
     appearance: none;
     background: transparent;
     border: 0;
