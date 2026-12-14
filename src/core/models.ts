@@ -72,13 +72,14 @@ export interface CustomWallpaper {
   readonly name: string;
 }
 
+/** Official bilalgursen/liquid-glass GlassCard dark-mode defaults. */
 export const DEFAULT_GLASS_CONFIG: GlassConfig = {
-  tint: 0.24,
-  blur: 8,
-  refraction: 1.15,
-  saturation: 1.55,
-  dispersion: 0.18,
-  cornerRadius: 24,
+  tint: 0.62,
+  blur: 3,
+  refraction: 1,
+  saturation: 1.5,
+  dispersion: 0,
+  cornerRadius: 28,
   pull: true,
   tempo: "default",
 };

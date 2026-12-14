@@ -13,7 +13,8 @@ import { beginTagDrag, endTagDrag } from "./tagDrag";
 import { ConfirmDialog, GlassDialog, useOverlay } from "./overlays";
 import { LiquidGlassButton } from "./LiquidGlassButton";
 import { GlassButton } from "./liquid-glass";
-import { buttonClearTint } from "./glassOptics";
+import { GlassInput } from "./liquid-glass/glass-input";
+import { toast } from "./liquid-glass/glass-toast";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -54,15 +55,7 @@ export function TagSidebar() {
   const [groupDraft, setGroupDraft] = useState<TagGroup | "new" | null>(null);
   const [tagDraft, setTagDraft] = useState<TagDraft | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
-  const noticeTimer = useRef<number | undefined>(undefined);
-
-  const showNotice = (text: string) => {
-    setNotice(text);
-    window.clearTimeout(noticeTimer.current);
-    noticeTimer.current = window.setTimeout(() => setNotice(null), 6000);
-  };
 
   const toggleCollapsed = (groupId: string) => {
     const next = new Set(collapsed);
@@ -121,9 +114,13 @@ export function TagSidebar() {
     try {
       const result = importTagLibrary(await file.text());
       saveTagLibrary(result.groups);
-      showNotice(t("ImportResult", result.tagGroupCount, result.tagCount, result.sourceFormat));
+      toast.success(
+        t("ImportResult", result.tagGroupCount, result.tagCount, result.sourceFormat),
+      );
     } catch (error) {
-      showNotice(t("ImportFailed", error instanceof Error ? error.message : String(error)));
+      toast.error(
+        t("ImportFailed", error instanceof Error ? error.message : String(error)),
+      );
     }
   };
 
@@ -134,7 +131,6 @@ export function TagSidebar() {
         <div className="sidebar-actions">
           <GlassButton
             size="sm"
-            tint={buttonClearTint(glass)}
             pull={glass.pull}
             tempo={glass.tempo}
             className="!h-7 !w-7 !p-0"
@@ -273,7 +269,6 @@ export function TagSidebar() {
           }}
         />
       </footer>
-      {notice && <p className="sidebar-notice">{notice}</p>}
 
       {groupDraft && (
         <GroupEditDialog
@@ -343,11 +338,13 @@ function GroupEditDialog({
       <div className="lg-form" onKeyDown={(e) => e.key === "Enter" && commit()}>
         <label className="lg-field">
           <span>{t("Name")}</span>
-          <input
-            className="lg-input"
+          <GlassInput
+            size="sm"
+            clearable={false}
+            className="w-full"
             value={name}
             autoFocus
-            onChange={(e) => setName(e.currentTarget.value)}
+            onValueChange={setName}
           />
         </label>
         <label className="lg-field">
@@ -361,10 +358,12 @@ function GroupEditDialog({
         </label>
         <label className="lg-field">
           <span>{t("Description")}</span>
-          <input
-            className="lg-input"
+          <GlassInput
+            size="sm"
+            clearable={false}
+            className="w-full"
             value={description}
-            onChange={(e) => setDescription(e.currentTarget.value)}
+            onValueChange={setDescription}
           />
         </label>
       </div>
@@ -411,11 +410,13 @@ function TagEditDialog({
       <div className="lg-form" onKeyDown={(e) => e.key === "Enter" && commit()}>
         <label className="lg-field">
           <span>{t("Name")}</span>
-          <input
-            className="lg-input"
+          <GlassInput
+            size="sm"
+            clearable={false}
+            className="w-full"
             value={name}
             autoFocus
-            onChange={(e) => setName(e.currentTarget.value)}
+            onValueChange={setName}
           />
         </label>
         <label className="lg-field">

@@ -161,29 +161,6 @@ body {
   cursor: default;
 }
 
-.lg-input {
-  border: 1px solid var(--lg-stroke);
-  border-radius: var(--lg-radius-sm);
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(12px) saturate(140%);
-  color: var(--lg-text);
-  padding: 8px 12px;
-  font-size: 13px;
-  font-family: inherit;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.lg-input:focus {
-  border-color: color-mix(in srgb, var(--lg-accent) 60%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-accent) 18%, transparent);
-}
-
-select.lg-input option {
-  background: var(--lg-bg-1);
-  color: var(--lg-text);
-}
-
 /* Slim overlay-style scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
@@ -213,7 +190,7 @@ select.lg-input option {
 .app-shell {
   display: flex;
   height: 100%;
-  padding: 14px;
+  padding: 16px;
 }
 
 .app-sidebar-frame,
@@ -225,7 +202,7 @@ select.lg-input option {
 
 .app-sidebar-frame {
   flex: none;
-  width: 288px;
+  width: 284px;
   opacity: 1;
   visibility: visible;
   transition:
@@ -267,7 +244,7 @@ select.lg-input option {
   width: 100%;
   height: 100%;
   min-height: 0;
-  padding: 16px 14px 12px;
+  padding: 16px 14px 14px;
   overflow: hidden;
   border-radius: inherit;
 }
@@ -275,7 +252,7 @@ select.lg-input option {
 /* Children keep the expanded content width (sidebar width minus its
    horizontal padding) so collapsing clips them instead of re-wrapping. */
 .app-sidebar > * {
-  width: 260px;
+  width: 256px;
 }
 
 @media (max-width: 900px) {
@@ -294,7 +271,7 @@ select.lg-input option {
   padding: 0;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.24);
   cursor: pointer;
 }
 
@@ -311,14 +288,15 @@ select.lg-input option {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 12px;
-  height: 44px;
+  width: 6px;
+  height: 36px;
   border-radius: 999px;
-  transition: background 0.15s ease, box-shadow 0.15s ease;
+  transition: width 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .shell-handle:hover .shell-handle-grip {
-  background: var(--lg-glass-tint-strong);
+  width: 12px;
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .shell-handle:focus-visible .shell-handle-grip {
@@ -433,21 +411,15 @@ select.lg-input option {
   gap: 6px;
   margin-top: 8px;
   padding: 12px 2px 2px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .sidebar-clear-btn {
-  color: rgba(255, 146, 165, 0.88) !important;
+  color: rgba(255, 130, 148, 0.92) !important;
 }
 
 .sidebar-clear-btn:hover {
   color: #ffb0be !important;
-}
-
-.sidebar-notice {
-  margin: 8px 4px 0;
-  font-size: 11.5px;
-  color: var(--lg-accent);
 }
 
 .row-more {
@@ -471,15 +443,6 @@ select.lg-input option {
 
 /* ------------------------------------------------------------------ */
 /* Locations                                                          */
-
-.location-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 
 .location-glass-list {
   position: relative;
@@ -885,12 +848,12 @@ select.lg-input option {
 }
 
 .lg-color {
-  width: 64px;
+  width: 44px;
   height: 32px;
-  padding: 2px;
-  border: 1px solid var(--lg-stroke);
-  border-radius: var(--lg-radius-sm);
-  background: rgba(0, 0, 0, 0.22);
+  padding: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
   cursor: pointer;
 }
 
@@ -969,7 +932,7 @@ select.lg-input option {
   overflow-x: auto;
   scrollbar-width: none;
   gap: 2px;
-  padding: 2px 16px 10px;
+  padding: 2px 18px 12px;
 }
 
 .breadcrumbs::-webkit-scrollbar {
@@ -1007,9 +970,9 @@ select.lg-input option {
 
 .breadcrumb-item.is-current {
   color: var(--lg-text);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   padding-left: 6px;
 }
 
@@ -1026,10 +989,6 @@ select.lg-input option {
   font-size: 12.5px;
 }
 
-.explorer-error .row-more {
-  margin-left: auto;
-}
-
 .file-grid {
   flex: 1;
   min-height: 0;
@@ -1037,7 +996,7 @@ select.lg-input option {
   display: grid;
   align-content: start;
   gap: 12px;
-  padding: 6px 14px 14px;
+  padding: 6px 14px 16px;
   outline: none;
   position: relative;
 }
@@ -1143,9 +1102,9 @@ select.lg-input option {
   justify-self: center;
   display: flex;
   flex-direction: column;
-  border-radius: var(--lg-radius-md);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  background: rgba(24, 24, 28, 0.28);
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(20, 20, 24, 0.3);
   backdrop-filter: blur(10px) saturate(140%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
@@ -1161,7 +1120,7 @@ select.lg-input option {
 }
 
 .file-card:hover {
-  background: rgba(34, 34, 40, 0.42);
+  background: rgba(32, 32, 38, 0.44);
   border-color: rgba(255, 255, 255, 0.22);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
@@ -1326,7 +1285,7 @@ select.lg-input option {
 
 .file-rename {
   width: 100%;
-  padding: 4px 8px;
+  height: 30px !important;
   font-size: 12.5px;
 }
 
@@ -1559,8 +1518,16 @@ select.lg-input option {
 .settings-dialog-body {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
   min-width: 0;
+}
+
+.settings-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 10px 12px;
+  backdrop-filter: blur(8px);
 }
 
 .settings-section h3 {

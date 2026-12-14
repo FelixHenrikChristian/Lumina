@@ -45,6 +45,7 @@ import {
 import { ConfirmDialog, GlassDialog, useOverlay } from "./overlays";
 import { LiquidGlassButton } from "./LiquidGlassButton";
 import {
+  GlassButton,
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
@@ -64,7 +65,6 @@ import {
   GlassPopoverContent,
   GlassPopoverTrigger,
 } from "./liquid-glass/glass-popover";
-import { buttonClearTint } from "./glassOptics";
 import {
   BackIcon,
   ChevronRightIcon,
@@ -651,14 +651,16 @@ export function FileExplorer() {
       {errorMessage && (
         <div className="explorer-error" role="alert">
           {errorMessage}
-          <button
-            type="button"
-            className="row-more"
+          <GlassButton
+            size="sm"
+            pull={false}
+            className="!h-6 !w-6 !p-0 ml-auto"
             title={t("Cancel")}
+            aria-label={t("Cancel")}
             onClick={() => useLumina.setState({ errorMessage: null })}
           >
-            <CloseIcon size={13} />
-          </button>
+            <CloseIcon size={12} />
+          </GlassButton>
         </div>
       )}
 
@@ -901,7 +903,6 @@ function ExplorerToolbar({
   const locations = useLumina((s) => s.locations);
   const selectedLocationId = useLumina((s) => s.selectedLocationId);
   const glass = useLumina((s) => s.settings.glass);
-  const clearTint = buttonClearTint(glass);
 
   const searchTimer = useRef<number | undefined>(undefined);
 
@@ -932,7 +933,6 @@ function ExplorerToolbar({
         aria-label={t("AppTitle")}
         size="sm"
         material="clear"
-        tint={clearTint}
         tempo={glass.tempo}
       >
         <GlassButtonGroupItem
@@ -978,8 +978,6 @@ function ExplorerToolbar({
         type="search"
         size="sm"
         material="clear"
-        tint={clearTint}
-        blur={4}
         clearable
         clearLabel={t("Cancel")}
         start={<SearchIcon size={14} />}
@@ -1004,7 +1002,6 @@ function ExplorerToolbar({
           aria-label={t("NewFolder")}
           size="sm"
           material="clear"
-          tint={clearTint}
           tempo={glass.tempo}
         >
           <GlassButtonGroupItem
@@ -1033,7 +1030,6 @@ function ExplorerToolbar({
           aria-label="Zoom"
           size="sm"
           material="clear"
-          tint={clearTint}
           tempo={glass.tempo}
         >
           <GlassButtonGroupItem
@@ -1484,10 +1480,12 @@ function RenameInput({ file, onComplete }: { file: FileItem; onComplete(): void 
   };
 
   return (
-    <input
+    <GlassInput
       ref={inputRef}
-      className="lg-input file-rename"
+      size="sm"
+      clearable={false}
       defaultValue={file.name}
+      className="w-full file-rename"
       onKeyDown={(e) => {
         e.stopPropagation();
         if (e.key === "Enter") commit(e.currentTarget.value);

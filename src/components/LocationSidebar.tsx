@@ -1,12 +1,16 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLumina, useT } from "../state/store";
 import { addDemoLocation, addRealLocation, canAddRealFolder } from "./locationActions";
-import { useOverlay } from "./overlays";
-import { ConfirmDialog } from "./overlays";
+import { ConfirmDialog, useOverlay } from "./overlays";
 import { FolderIcon, MoreIcon, PlusIcon, TrashIcon, EditIcon } from "./icons";
 import { LiquidGlassButton } from "./LiquidGlassButton";
-import { GlassButton, GlassLayer, GlassLens } from "./liquid-glass";
-import { buttonClearTint } from "./glassOptics";
+import {
+  GlassButton,
+  GlassLayer,
+  GlassLens,
+} from "./liquid-glass";
+import { GlassInput } from "./liquid-glass/glass-input";
+import { GLASS_TAB_HIGHLIGHT } from "./glassOptics";
 
 export function LocationSidebar() {
   const t = useT();
@@ -46,7 +50,6 @@ export function LocationSidebar() {
         <div className="sidebar-actions">
           <GlassButton
             size="sm"
-            tint={buttonClearTint(glass)}
             pull={glass.pull}
             tempo={glass.tempo}
             className="!h-7 !w-7 !p-0"
@@ -74,24 +77,14 @@ export function LocationSidebar() {
             {locations.map((location) => {
               const selected = location.id === selectedId;
               return renamingId === location.id ? (
-                <input
+                <LocationRenameInput
                   key={location.id}
-                  className="lg-input location-rename"
-                  defaultValue={location.name}
-                  autoFocus
-                  onFocus={(e) => e.currentTarget.select()}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      renameLocation(location.id, e.currentTarget.value);
-                      setRenamingId(null);
-                    } else if (e.key === "Escape") {
-                      setRenamingId(null);
-                    }
-                  }}
-                  onBlur={(e) => {
-                    renameLocation(location.id, e.currentTarget.value);
+                  initialName={location.name}
+                  onCommit={(value) => {
+                    renameLocation(location.id, value);
                     setRenamingId(null);
                   }}
+                  onCancel={() => setRenamingId(null)}
                 />
               ) : (
                 <div
@@ -116,7 +109,7 @@ export function LocationSidebar() {
                     <span
                       aria-hidden
                       data-glass-highlight=""
-                      className="absolute inset-0 rounded-[14px] bg-neutral-700 [[data-glass-moving]_&]:opacity-0"
+                      className={`absolute inset-0 rounded-[14px] ${GLASS_TAB_HIGHLIGHT} [[data-glass-moving]_&]:opacity-0`}
                     />
                   )}
                   <FolderIcon size={15} />
@@ -124,16 +117,8 @@ export function LocationSidebar() {
                     {location.name}
                   </span>
                   {location.kind === "demo" && (
-                    <span
-                      data-glass-host=""
-                      className="location-glass-pill"
-                    >
-                      <GlassLayer
-                        material="clear"
-                        tint={buttonClearTint(glass)}
-                        swell={false}
-                        pull={false}
-                      />
+                    <span data-glass-host="" className="location-glass-pill">
+                      <GlassLayer material="clear" swell={false} pull={false} />
                       DEMO
                     </span>
                   )}
@@ -157,7 +142,10 @@ export function LocationSidebar() {
       </div>
 
       <footer className="sidebar-footer">
-        <LiquidGlassButton size="compact" onClick={addDemoLocation}>
+        <LiquidGlassButton
+          size="compact"
+          onClick={addDemoLocation}
+        >
           <PlusIcon size={12} />
           {t("AddDemoLocation")}
         </LiquidGlassButton>
@@ -188,5 +176,42 @@ export function LocationSidebar() {
         />
       )}
     </div>
+  );
+}
+
+function LocationRenameInput({
+  initialName,
+  onCommit,
+  onCancel,
+}: {
+  initialName: string;
+  onCommit(value: string): void;
+  onCancel(): void;
+}) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus();
+    input.select();
+  }, []);
+
+  return (
+    <GlassInput
+      ref={inputRef}
+      size="sm"
+      clearable={false}
+      defaultValue={initialName}
+      className="w-full"
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          onCommit(e.currentTarget.value);
+        } else if (e.key === "Escape") {
+          onCancel();
+        }
+      }}
+      onBlur={(e) => onCommit(e.currentTarget.value)}
+    />
   );
 }

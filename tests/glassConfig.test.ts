@@ -7,10 +7,22 @@ import {
   type GlassConfig,
 } from "../src/core/models.ts";
 import {
-  buttonClearTint,
-  cardGlassOptics,
+  dialogGlassOptics,
   panelGlassOptics,
 } from "../src/components/glassOptics.ts";
+
+test("DEFAULT_GLASS_CONFIG matches official bilalgursen/liquid-glass GlassCard defaults", () => {
+  assert.deepEqual(DEFAULT_GLASS_CONFIG, {
+    tint: 0.62,
+    blur: 3,
+    refraction: 1,
+    saturation: 1.5,
+    dispersion: 0,
+    cornerRadius: 28,
+    pull: true,
+    tempo: "default",
+  });
+});
 
 test("normalizeGlassConfig clamps out-of-range values and falls back to defaults", () => {
   const normalized = normalizeGlassConfig({
@@ -38,46 +50,30 @@ test("normalizeGlassConfig clamps out-of-range values and falls back to defaults
   assert.deepEqual(normalizeGlassConfig(undefined), DEFAULT_GLASS_CONFIG);
 });
 
-test("panelGlassOptics, cardGlassOptics, and buttonClearTint map GlassConfig for WebGL2 surfaces", () => {
+test("panelGlassOptics and dialogGlassOptics map GlassConfig cleanly for WebGL2 surfaces", () => {
   const glass: GlassConfig = {
-    tint: 0.24,
-    blur: 8,
-    refraction: 1.15,
-    saturation: 1.55,
-    dispersion: 0.18,
-    cornerRadius: 24,
+    tint: 0.45,
+    blur: 6,
+    refraction: 1.25,
+    saturation: 1.6,
+    dispersion: 0.12,
+    cornerRadius: 28,
     pull: true,
     tempo: "default",
   };
 
   assert.deepEqual(panelGlassOptics(glass), {
-    refraction: 1.15,
-    saturation: 1.55,
-    dispersion: 0.18,
-    frostMix: 0.89,
-    frostEdge: 1.15,
+    refraction: 1.25,
+    saturation: 1.6,
+    dispersion: 0.12,
     dark: {
-      tintColor: "#18181b",
-      tint: 0.24,
-      borderAlpha: 0.28,
-      outlineAlpha: 0.14,
+      tint: 0.45,
     },
   });
 
-  assert.deepEqual(cardGlassOptics(glass), {
-    refraction: 1.15,
-    saturation: 1.55,
-    dispersion: 0.18,
-    frostMix: 0.89,
-    frostEdge: 1.15,
-    dark: {
-      tintColor: "#141416",
-      tint: 0.34,
-      borderAlpha: 0.36,
-      outlineAlpha: 0.16,
-    },
+  assert.deepEqual(dialogGlassOptics(glass), {
+    refraction: 1.25,
+    saturation: 1.6,
+    dispersion: 0.12,
   });
-
-  assert.equal(buttonClearTint(glass), 0.16);
-  assert.equal(buttonClearTint({ ...glass, tint: 1 }), 0.42);
 });

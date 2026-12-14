@@ -6,7 +6,6 @@ import {
 } from "react";
 import { GlassButton } from "./liquid-glass";
 import { useLumina } from "../state/store";
-import { buttonClearTint } from "./glassOptics";
 
 export type LiquidGlassButtonVariant = "default" | "primary" | "danger";
 export type LiquidGlassButtonSize = "regular" | "compact";
@@ -19,13 +18,13 @@ export interface LiquidGlassButtonProps
 }
 
 const VARIANT_CLASSES: Record<LiquidGlassButtonVariant, string> = {
-  default: "text-white/90",
-  primary: "bg-[#2f81f7]/88 text-white",
-  danger: "bg-[#d94862]/82 text-white",
+  default: "",
+  primary: "bg-[#0091ff] text-white",
+  danger: "bg-[#ff4245] text-white",
 };
 
 const SIZE_CLASSES: Record<LiquidGlassButtonSize, string> = {
-  regular: "!h-8 !px-4 !text-[13px]",
+  regular: "",
   compact: "!h-7 !px-3 !text-xs !font-medium",
 };
 
@@ -63,7 +62,6 @@ export const LiquidGlassButton = forwardRef<
       disabled={disabled}
       size="sm"
       material={material}
-      tint={material === "clear" ? buttonClearTint(glass) : undefined}
       pull={disabled ? false : glass.pull}
       tempo={glass.tempo}
       className={classes}

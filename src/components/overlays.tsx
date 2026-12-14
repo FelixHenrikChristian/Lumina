@@ -20,7 +20,7 @@ import {
   GlassDialogTitle,
 } from "./liquid-glass/glass-dialog";
 import { SURFACE_CARD } from "./liquid-glass/glass-popup";
-import { cardGlassOptics } from "./glassOptics";
+import { dialogGlassOptics } from "./glassOptics";
 import { useLumina } from "../state/store";
 
 // ---------------------------------------------------------------------------
@@ -186,10 +186,9 @@ export function GlassDialog({
       }}
     >
       <GlassDialogContent
-        dim={0.28}
         tint={glass.tint}
         blur={glass.blur}
-        optics={cardGlassOptics(glass)}
+        optics={dialogGlassOptics(glass)}
         className="lg-dialog-pane"
         style={{
           width: `min(${width}px, calc(100vw - 2rem))`,
@@ -231,10 +230,9 @@ export function ConfirmDialog({
       }}
     >
       <GlassDialogContent
-        dim={0.32}
         tint={glass.tint}
         blur={glass.blur}
-        optics={cardGlassOptics(glass)}
+        optics={dialogGlassOptics(glass)}
         style={{ borderRadius: `${Math.max(glass.cornerRadius, 28)}px` }}
       >
         <GlassDialogTitle>{title}</GlassDialogTitle>

@@ -6,7 +6,8 @@ import { TagSidebar } from "./components/TagSidebar";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { FileExplorer } from "./components/FileExplorer";
 import { GlassButton, GlassCard, GlassTabs, setGlassTempo } from "./components/liquid-glass";
-import { buttonClearTint, panelGlassOptics } from "./components/glassOptics";
+import { GlassToaster } from "./components/liquid-glass/glass-toast";
+import { GLASS_TAB_HIGHLIGHT, panelGlassOptics } from "./components/glassOptics";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -146,7 +147,6 @@ export default function App() {
                 {t("AppTitle")}
                 <GlassButton
                   size="sm"
-                  tint={buttonClearTint(glass)}
                   pull={glass.pull}
                   tempo={glass.tempo}
                   className={`settings-button !h-8 !w-8 !p-0${updateNeedsAttention ? " has-update" : ""}`}
@@ -162,6 +162,7 @@ export default function App() {
                 aria-label={t("AppTitle")}
                 size="sm"
                 className="sidebar-glass-tabs"
+                highlightClassName={GLASS_TAB_HIGHLIGHT}
                 value={sidebarView}
                 onValueChange={setSidebarView}
                 options={SIDEBAR_TABS.map(({ view, labelKey, Icon }) => ({
@@ -208,6 +209,7 @@ export default function App() {
           onDismiss={() => setSettingsOpen(false)}
         />
       )}
+      <GlassToaster side="bottom" align="end" />
     </OverlayProvider>
   );
 }

@@ -20,7 +20,7 @@ import {
   TagIcon,
 } from "./icons";
 import { LiquidGlassButton } from "./LiquidGlassButton";
-import { buttonClearTint, panelGlassOptics } from "./glassOptics";
+import { GLASS_TAB_HIGHLIGHT, panelGlassOptics } from "./glassOptics";
 import {
   GlassButton,
   GlassButtonGroup,
@@ -54,7 +54,7 @@ export function SettingsDialog({
   const [category, setCategory] = useState<SettingsCategory>("appearance");
 
   return (
-    <GlassDialog title={t("Settings")} onDismiss={onDismiss} width={760}>
+    <GlassDialog title={t("Settings")} onDismiss={onDismiss} width={780}>
       <div className="settings-layout">
         <div className="settings-nav">
           <GlassTabs
@@ -62,6 +62,7 @@ export function SettingsDialog({
             orientation="vertical"
             size="md"
             className="settings-glass-nav"
+            highlightClassName={GLASS_TAB_HIGHLIGHT}
             value={category}
             onValueChange={setCategory}
             options={CATEGORIES.map(({ key, labelKey, Icon }) => ({
@@ -120,7 +121,7 @@ function AppearancePane() {
 
   return (
     <div className="settings-dialog-body">
-      <section className="settings-section">
+      <section className="settings-section settings-card">
         <div className="settings-select-wrap">
           <GlassSelect
             label={t("Language")}
@@ -139,7 +140,7 @@ function AppearancePane() {
         </div>
       </section>
 
-      <section className="settings-section">
+      <section className="settings-section settings-card">
         <h3>{t("Background")}</h3>
         <div className="settings-row wallpaper-row">
           <span>{t("BackgroundImage")}</span>
@@ -192,7 +193,7 @@ function AboutPane({ updateState }: { updateState: AppUpdateState | null }) {
 
   return (
     <div className="settings-dialog-body">
-      <section className="settings-section">
+      <section className="settings-section settings-card">
         <h3>{t("AboutApplication")}</h3>
         <div className="settings-row is-static">
           <span>{t("CurrentVersion")}</span>
@@ -208,7 +209,7 @@ function AboutPane({ updateState }: { updateState: AppUpdateState | null }) {
         </div>
       </section>
 
-      <section className="settings-section">
+      <section className="settings-section settings-card">
         <h3>{t("Updates")}</h3>
         <div className="update-status-card" role="status" aria-live="polite">
           {updateState === null ? t("UpdateDesktopOnly") : updateStatusText(updateState, t)}
@@ -310,48 +311,52 @@ function BehaviorPane() {
   const settings = useLumina((s) => s.settings);
   const updateSettings = useLumina((s) => s.updateSettings);
   return (
-    <section className="settings-section flex flex-col gap-3">
-      <div className="settings-row is-static">
-        <span>{t("HideFileExtension")}</span>
-        <Switch
-          label=""
-          theme="dark"
-          color="#2f81f7"
-          size="sm"
-          checked={settings.hideFileExtension}
-          onChange={(hideFileExtension) => updateSettings({ hideFileExtension })}
-        />
-      </div>
-      <div className="settings-row is-static">
-        <span>{t("ShowParentFolder")}</span>
-        <Switch
-          label=""
-          theme="dark"
-          color="#2f81f7"
-          size="sm"
-          checked={settings.showParentFolderInRecursiveSearch}
-          onChange={(showParentFolderInRecursiveSearch) =>
-            updateSettings({ showParentFolderInRecursiveSearch })
-          }
-        />
-      </div>
-      <div className="settings-select-wrap mt-1">
-        <GlassSelect
-          label={t("ExternalDropDefault")}
-          value={settings.externalDropDefault}
-          tempo={settings.glass.tempo}
-          onValueChange={(next) => {
-            if (next) updateSettings({ externalDropDefault: next as ExternalDropDefault });
-          }}
-          options={EXTERNAL_DROP_DEFAULTS.map((value) => ({
-            value,
-            label: t(EXTERNAL_DROP_LABELS[value]),
-          }))}
-          className="!w-full max-w-[300px]"
-        />
-      </div>
-      <p className="settings-note">{t("ExternalDropModifiersNote")}</p>
-    </section>
+    <div className="settings-dialog-body">
+      <section className="settings-section settings-card flex flex-col gap-1">
+        <div className="settings-row is-static">
+          <span>{t("HideFileExtension")}</span>
+          <Switch
+            label=""
+            theme="dark"
+            color="#0091ff"
+            size="sm"
+            checked={settings.hideFileExtension}
+            onChange={(hideFileExtension) => updateSettings({ hideFileExtension })}
+          />
+        </div>
+        <div className="settings-row is-static">
+          <span>{t("ShowParentFolder")}</span>
+          <Switch
+            label=""
+            theme="dark"
+            color="#0091ff"
+            size="sm"
+            checked={settings.showParentFolderInRecursiveSearch}
+            onChange={(showParentFolderInRecursiveSearch) =>
+              updateSettings({ showParentFolderInRecursiveSearch })
+            }
+          />
+        </div>
+      </section>
+      <section className="settings-section settings-card">
+        <div className="settings-select-wrap">
+          <GlassSelect
+            label={t("ExternalDropDefault")}
+            value={settings.externalDropDefault}
+            tempo={settings.glass.tempo}
+            onValueChange={(next) => {
+              if (next) updateSettings({ externalDropDefault: next as ExternalDropDefault });
+            }}
+            options={EXTERNAL_DROP_DEFAULTS.map((value) => ({
+              value,
+              label: t(EXTERNAL_DROP_LABELS[value]),
+            }))}
+            className="!w-full max-w-[300px]"
+          />
+        </div>
+        <p className="settings-note">{t("ExternalDropModifiersNote")}</p>
+      </section>
+    </div>
   );
 }
 
@@ -382,7 +387,6 @@ function GlassPane() {
         "--lumina-wallpaper-image": `url(${JSON.stringify(customWallpaper.url)})`,
       } as CSSProperties)
     : undefined;
-  const clearTint = buttonClearTint(glass);
 
   return (
     <div className="glass-pane">
@@ -407,7 +411,7 @@ function GlassPane() {
                 <Switch
                   label=""
                   theme="dark"
-                  color="#2f81f7"
+                  color="#0091ff"
                   size="sm"
                   checked={demoToggle}
                   onChange={setDemoToggle}
@@ -417,6 +421,7 @@ function GlassPane() {
                 aria-label={t("GlassPreview")}
                 size="sm"
                 className="sidebar-glass-tabs !mb-0"
+                highlightClassName={GLASS_TAB_HIGHLIGHT}
                 value={demoTab}
                 onValueChange={setDemoTab}
                 options={[
@@ -432,7 +437,6 @@ function GlassPane() {
               aria-label={t("GlassPreview")}
               size="sm"
               material="clear"
-              tint={clearTint}
               tempo={glass.tempo}
             >
               <GlassButtonGroupItem className="toolbar-glass-item" aria-label={t("Back")}>
@@ -449,7 +453,6 @@ function GlassPane() {
 
             <GlassButton
               size="sm"
-              tint={clearTint}
               pull={glass.pull}
               tempo={glass.tempo}
             >
@@ -460,7 +463,7 @@ function GlassPane() {
               material="tinted"
               pull={glass.pull}
               tempo={glass.tempo}
-              className="bg-[#2f81f7]/88 text-white"
+              className="bg-[#0091ff] text-white"
             >
               {t("Save")}
             </GlassButton>
@@ -469,12 +472,12 @@ function GlassPane() {
       </div>
       <p className="settings-note">{t("GlassPreviewHint")}</p>
 
-      <section className="settings-section glass-controls">
+      <section className="settings-section settings-card glass-controls">
         <div className="glass-slider-row" title={t("GlassTintHint")}>
           <RangeSlider
             label={t("GlassTint")}
             theme="dark"
-            color="#2f81f7"
+            color="#0091ff"
             size="sm"
             min={0}
             max={100}
@@ -487,7 +490,7 @@ function GlassPane() {
           <RangeSlider
             label={t("GlassBlur")}
             theme="dark"
-            color="#2f81f7"
+            color="#0091ff"
             size="sm"
             min={0}
             max={24}
@@ -500,7 +503,7 @@ function GlassPane() {
           <RangeSlider
             label={t("GlassRefraction")}
             theme="dark"
-            color="#2f81f7"
+            color="#0091ff"
             size="sm"
             min={0}
             max={200}
@@ -513,7 +516,7 @@ function GlassPane() {
           <RangeSlider
             label={t("GlassSaturation")}
             theme="dark"
-            color="#2f81f7"
+            color="#0091ff"
             size="sm"
             min={80}
             max={220}
@@ -526,7 +529,7 @@ function GlassPane() {
           <RangeSlider
             label={t("GlassDispersion")}
             theme="dark"
-            color="#2f81f7"
+            color="#0091ff"
             size="sm"
             min={0}
             max={100}
@@ -539,7 +542,7 @@ function GlassPane() {
           <RangeSlider
             label={t("GlassCornerRadius")}
             theme="dark"
-            color="#2f81f7"
+            color="#0091ff"
             size="sm"
             min={12}
             max={36}
@@ -554,6 +557,7 @@ function GlassPane() {
           <GlassTabs
             aria-label={t("GlassTempo")}
             size="sm"
+            highlightClassName={GLASS_TAB_HIGHLIGHT}
             value={glass.tempo}
             onValueChange={(tempo) => update({ tempo })}
             options={GLASS_TEMPO_OPTIONS.map(({ value, labelKey }) => ({
@@ -568,7 +572,7 @@ function GlassPane() {
           <Switch
             label=""
             theme="dark"
-            color="#2f81f7"
+            color="#0091ff"
             size="sm"
             checked={glass.pull}
             onChange={(pull) => update({ pull })}
