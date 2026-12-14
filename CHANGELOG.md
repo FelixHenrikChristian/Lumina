@@ -6,6 +6,14 @@ All notable changes to Lumina are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-15
+
+### Fixed
+
+- Removed the browser default outset button border and padding on liquid-glass
+  `Switch` and `Checkbox` controls inside sheet dialogs (such as Settings),
+  which previously appeared as a white top-left rim around toggle switches.
+
 ## [2.0.0] - 2026-12-14
 
 ### Added
@@ -140,7 +148,8 @@ All notable changes to Lumina are documented in this file. The format is based o
 - Updates are downloaded manually from GitHub Releases; automatic updates are not
   included.
 
-[Unreleased]: https://github.com/FelixHenrikChristian/Lumina/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/FelixHenrikChristian/Lumina/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/FelixHenrikChristian/Lumina/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/FelixHenrikChristian/Lumina/compare/v1.2.2...v2.0.0
 [1.2.2]: https://github.com/FelixHenrikChristian/Lumina/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/FelixHenrikChristian/Lumina/compare/v1.2.0...v1.2.1
