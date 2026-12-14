@@ -6,6 +6,25 @@ All notable changes to Lumina are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-15
+
+### Changed
+
+- Rebuilt all right-click context menus on `@ui-sdk/react/menu` and the
+  WebGL2 liquid-glass `GlassMenu` (`opening: "grow"`) engine so menus bloom
+  directly from the cursor with spring open/close animations, viewport edge
+  flipping, keyboard navigation, and `glass.tempo` support.
+- Upgraded sidebar location and tag-group overflow (`···`) menus to native
+  liquid-glass `GlassMenu` triggers, and added localized group headings
+  (`Sort by` / `Order`) to the explorer sort menu.
+
+### Fixed
+
+- Read cached thumbnails into buffers instead of piping Node `ReadStream`
+  instances into `Response`, preventing uncaught `ERR_INVALID_STATE` errors
+  when Chromium cancels in-flight thumbnail requests on window close or rapid
+  scrolling, and hardened background worker stdin/shutdown handling.
+
 ## [2.0.1] - 2026-12-15
 
 ### Fixed
@@ -148,7 +167,8 @@ All notable changes to Lumina are documented in this file. The format is based o
 - Updates are downloaded manually from GitHub Releases; automatic updates are not
   included.
 
-[Unreleased]: https://github.com/FelixHenrikChristian/Lumina/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/FelixHenrikChristian/Lumina/compare/v2.0.2...HEAD
+[2.0.2]: https://github.com/FelixHenrikChristian/Lumina/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/FelixHenrikChristian/Lumina/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/FelixHenrikChristian/Lumina/compare/v1.2.2...v2.0.0
 [1.2.2]: https://github.com/FelixHenrikChristian/Lumina/compare/v1.2.1...v1.2.2
